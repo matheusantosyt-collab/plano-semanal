@@ -5,11 +5,13 @@
     "src/renderer/src/**/*",
     "src/renderer/src/**/*.tsx",
     "src/core/**/*",
+    "vitest.setup.ts",
     "src/preload/*.d.ts"
   ],
   "compilerOptions": {
     "composite": true,
     "jsx": "react-jsx",
+    "types": ["vitest/globals"],
     "baseUrl": ".",
     "paths": {
       "@renderer/*": [

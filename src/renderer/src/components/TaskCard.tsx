@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import { deadlineStatus } from '../../../core/deadline'
+import { stepProgress } from '../../../core/tasks'
+import type { Task } from '../../../core/types'
+
+export interface TaskActions {
+  onToggleStep: (taskId: string, stepId: string) => void
+  onComplete: (taskId: string) => void
+  onAddStep: (taskId: string, text: string) => void
+  onRemove: (taskId: string) => void
+}
+
+interface Props extends TaskActions {
+  task: Task
+  now: Date
+}
+
+export function TaskCard({ task, now, onToggleStep, onComplete, onAddStep, onRemove }: Props) {
+  const [newStep, setNewStep] = useState('')
+  const status = deadlineStatus(task, now)
+  const pct = Math.round(stepProgress(task) * 100)
+  const done = task.state === 'done'
+
+  return (
+    <article
+      className={`card card--${status.level}${done ? ' card--done' : ''}`}
+      data-testid={`card-${task.id}`}
+      data-state={task.state}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/plain', task.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+    >
+      <header className="card-head">
+        <h3 className="card-title">{task.title}</h3>
+        <button
+          className="icon-btn"
+          aria-label={`Remover ${task.title}`}
+          onClick={() => onRemove(task.id)}
+        >
+          ×
+        </button>
+      </header>
+
+      {!done && status.label && <p className="card-deadline">{status.label}</p>}
+
+      {task.steps.length > 0 && (
+        <>
+          <div
+            className="bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          >
+            <i style={{ width: `${pct}%` }} />
+          </div>
+          <ul className="steps">
+            {task.steps.map((s) => (
+              <li key={s.id}>
+                <label className={s.done ? 'step-done' : undefined}>
+                  <input
+                    type="checkbox"
+                    checked={s.done}
+                    onChange={() => onToggleStep(task.id, s.id)}
+                  />
+                  {s.text}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {!done && (
+        <div className="card-foot">
+          <input
+            className="step-input"
+            placeholder="Novo passo"
+            value={newStep}
+            onChange={(e) => setNewStep(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              const text = newStep.trim()
+              if (!text) return
+              onAddStep(task.id, text)
+              setNewStep('')
+            }}
+          />
+          <button
+            className="done-btn"
+            aria-label={`Concluir ${task.title}`}
+            onClick={() => onComplete(task.id)}
+          >
+            ✓
+          </button>
+        </div>
+      )}
+    </article>
+  )
+}

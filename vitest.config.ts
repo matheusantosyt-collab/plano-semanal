@@ -6,9 +6,25 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@renderer': resolve('src/renderer/src') } },
   test: {
-    environment: 'node',
-    environmentMatchGlobs: [['src/renderer/**', 'jsdom']],
-    setupFiles: ['./vitest.setup.ts'],
-    globals: true
+    globals: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'core+main',
+          environment: 'node',
+          include: ['src/core/**/*.test.ts', 'src/main/**/*.test.ts']
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: 'renderer',
+          environment: 'jsdom',
+          include: ['src/renderer/**/*.test.{ts,tsx}'],
+          setupFiles: ['./vitest.setup.ts']
+        }
+      }
+    ]
   }
 })

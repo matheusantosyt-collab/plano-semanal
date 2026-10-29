@@ -1,34 +1,43 @@
-import Versions from './components/Versions'
-import electronLogo from './assets/electron.svg'
+import { useState } from 'react'
+import { addDays, dayKey, weekStart } from '../../core/dates'
+import { newTask, weekStats } from '../../core/tasks'
+import { Board } from './components/Board'
+import { QuickAdd } from './components/QuickAdd'
+import { StatsBar } from './components/StatsBar'
+import { useAppData } from './state/useAppData'
 
-function App(): React.JSX.Element {
-  const ipcHandle = (): void => window.electron.ipcRenderer.send('ping')
+function App() {
+  const { data, update, loaded, now } = useAppData()
+  const [offset, setOffset] = useState(0)
+
+  if (!loaded) return null
+
+  const today = dayKey(now)
+  const start = addDays(weekStart(now), offset * 7)
 
   return (
-    <>
-      <img alt="logo" className="logo" src={electronLogo} />
-      <div className="creator">Powered by electron-vite</div>
-      <div className="text">
-        Build an Electron app with <span className="react">React</span>
-        &nbsp;and <span className="ts">TypeScript</span>
-      </div>
-      <p className="tip">
-        Please try pressing <code>F12</code> to open the devTool
-      </p>
-      <div className="actions">
-        <div className="action">
-          <a href="https://electron-vite.org/" target="_blank" rel="noreferrer">
-            Documentation
-          </a>
+    <main className="app">
+      <header className="topbar">
+        <h1>Plano Semanal</h1>
+        <div className="week-nav">
+          <button className="nav-btn" aria-label="Semana anterior" onClick={() => setOffset(offset - 1)}>
+            ‹
+          </button>
+          <button className="nav-btn" onClick={() => setOffset(0)}>
+            Hoje
+          </button>
+          <button className="nav-btn" aria-label="Próxima semana" onClick={() => setOffset(offset + 1)}>
+            ›
+          </button>
         </div>
-        <div className="action">
-          <a target="_blank" rel="noreferrer" onClick={ipcHandle}>
-            Send IPC
-          </a>
-        </div>
-      </div>
-      <Versions></Versions>
-    </>
+        <QuickAdd
+          day={today}
+          onAdd={(title, day) => update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day)] }))}
+        />
+      </header>
+      <StatsBar stats={weekStats(data.tasks, start, now)} />
+      <Board data={data} now={now} weekStartKey={start} onChange={update} />
+    </main>
   )
 }
 
