@@ -12,6 +12,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'core+main',
+          env: { TZ: 'America/Sao_Paulo' },
           environment: 'node',
           include: ['src/core/**/*.test.ts', 'src/main/**/*.test.ts']
         }
@@ -20,6 +21,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'renderer',
+          env: { TZ: 'America/Sao_Paulo' },
           environment: 'jsdom',
           include: ['src/renderer/**/*.test.{ts,tsx}'],
           setupFiles: ['./vitest.setup.ts']

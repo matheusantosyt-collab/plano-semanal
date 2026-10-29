@@ -7,6 +7,9 @@ const api = {
   save: (data: AppData): Promise<void> => ipcRenderer.invoke('data:save', data),
   setLaunchAtLogin: (value: boolean): Promise<void> => ipcRenderer.invoke('login:set', value),
   notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body),
+  /** Downloads a public .ics calendar (main process, so no browser CORS limits). */
+  fetchCalendar: (url: string): Promise<{ text: string; fromCache: boolean }> =>
+    ipcRenderer.invoke('calendar:fetch', url),
   /** Main asks for a last save before quitting; the renderer answers once it is written. */
   onFlushRequest: (cb: () => Promise<void>): (() => void) => {
     const handler = async (): Promise<void> => {

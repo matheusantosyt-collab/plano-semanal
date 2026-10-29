@@ -1,9 +1,11 @@
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs'
 import { join } from 'path'
+import { normalizeCalendarUrl } from '../core/calendarUrl'
 import { endOfDay } from '../core/dates'
 import {
   emptyData,
   type AppData,
+  type CalendarSource,
   type Goal,
   type Settings,
   type Step,
@@ -58,6 +60,12 @@ function normalizeGoal(raw: unknown): Goal | null {
   return { id: raw.id, title: raw.title, target: raw.target, weekStart: raw.weekStart }
 }
 
+function normalizeCalendar(raw: unknown): CalendarSource | null {
+  if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.name !== 'string') return null
+  const url = typeof raw.url === 'string' ? normalizeCalendarUrl(raw.url) : null
+  return url ? { id: raw.id, name: raw.name, url } : null
+}
+
 function normalizeSettings(raw: unknown): Settings {
   const s = isObject(raw) ? raw : {}
   const pick = (key: keyof Settings): boolean =>
@@ -77,6 +85,9 @@ export function normalize(value: unknown): AppData | null {
     version: 1,
     tasks: value.tasks.map(normalizeTask).filter((t): t is Task => t !== null),
     goals: value.goals.map(normalizeGoal).filter((g): g is Goal => g !== null),
+    calendars: Array.isArray(value.calendars)
+      ? value.calendars.map(normalizeCalendar).filter((c): c is CalendarSource => c !== null)
+      : [],
     settings: normalizeSettings(value.settings)
   }
 }

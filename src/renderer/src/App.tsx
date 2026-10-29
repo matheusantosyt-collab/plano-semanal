@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, dayKey, weekStart } from '../../core/dates'
+import { compareEvents, eventsInRange } from '../../core/ics'
 import { newTask, weekStats } from '../../core/tasks'
+import { CalendarSettings } from './components/CalendarSettings'
 import { Celebration } from './effects/Celebration'
 import { HeaderScene } from './effects/HeaderScene'
 import { LiquidBackground } from './effects/LiquidBackground'
@@ -16,6 +18,7 @@ import { ViewSwitch, type View } from './components/ViewSwitch'
 import { setEffectsPaused } from './effects/webgl'
 import { useAlerts } from './state/useAlerts'
 import { useAppData } from './state/useAppData'
+import { useCalendar } from './state/useCalendar'
 
 function App() {
   const { data, update, loaded, now, saveError } = useAppData()
@@ -23,6 +26,7 @@ function App() {
   const [view, setView] = useState<View>('week')
   const { summary } = useAlerts(data.tasks, now, data.settings)
   const reduced = data.settings.reducedEffects
+  const calendar = useCalendar(data.calendars)
 
   // Heavy effects stop drawing while the window is hidden in the tray.
   useEffect(() => window.api.onWindowVisibility?.((visible) => setEffectsPaused(!visible)), [])
@@ -36,6 +40,18 @@ function App() {
     if (lastDone.current !== null && doneCount > lastDone.current) setBurst((n) => n + 1)
     lastDone.current = doneCount
   }, [doneCount, loaded])
+
+  const todayKey = dayKey(now)
+  const weekFrom = addDays(weekStart(now), (view === 'today' ? 0 : offset) * 7)
+  const rangeFrom = view === 'today' ? todayKey : weekFrom
+  const rangeTo = view === 'today' ? todayKey : addDays(weekFrom, 6)
+  const events = useMemo(
+    () =>
+      Object.values(calendar.texts)
+        .flatMap((text) => eventsInRange(text, rangeFrom, rangeTo))
+        .sort(compareEvents),
+    [calendar.texts, rangeFrom, rangeTo]
+  )
 
   if (!loaded) return null
 
@@ -65,6 +81,19 @@ function App() {
             </button>
           </div>
         )}
+        <CalendarSettings
+          sources={data.calendars}
+          status={calendar.status}
+          errors={calendar.errors}
+          onAdd={(name, url) =>
+            update((d) => ({
+              ...d,
+              calendars: [...d.calendars, { id: crypto.randomUUID(), name, url }]
+            }))
+          }
+          onRemove={(id) => update((d) => ({ ...d, calendars: d.calendars.filter((c) => c.id !== id) }))}
+          onRefresh={calendar.refresh}
+        />
         <SettingsMenu
           settings={data.settings}
           onChange={(settings) => update((d) => ({ ...d, settings }))}
@@ -105,9 +134,9 @@ function App() {
       <StatsBar stats={weekStats(data.tasks, start, now)} />
 
       {view === 'week' ? (
-        <Board data={data} now={now} weekStartKey={start} goals={goals} onChange={update} />
+        <Board data={data} now={now} weekStartKey={start} goals={goals} events={events} onChange={update} />
       ) : (
-        <TodayView data={data} now={now} goals={goals} onChange={update} />
+        <TodayView data={data} now={now} goals={goals} events={events} onChange={update} />
       )}
     </main>
   )

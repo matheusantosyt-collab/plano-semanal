@@ -86,6 +86,29 @@ describe('createStore', () => {
     expect(normalize('x')).toBeNull()
     expect(normalize({ version: 2, tasks: [], goals: [] })).toBeNull()
   })
+  it('keeps valid calendar sources, cleans their address and drops the rest', () => {
+    writeFileSync(
+      main(),
+      JSON.stringify({
+        version: 1,
+        tasks: [],
+        goals: [],
+        calendars: [
+          { id: 'c1', name: 'Trabalho', url: 'webcal://calendar.example.com/a.ics' },
+          { id: 'c2', name: 'Ruim', url: 'http://calendar.example.com/a.ics' },
+          { id: 'c3', name: 'Local', url: 'https://192.168.0.1/a.ics' },
+          { name: 'sem id', url: 'https://calendar.example.com/b.ics' }
+        ]
+      })
+    )
+    expect(createStore(dir).load().calendars).toEqual([
+      { id: 'c1', name: 'Trabalho', url: 'https://calendar.example.com/a.ics' }
+    ])
+  })
+  it('a file with no calendars field loads with an empty list', () => {
+    writeFileSync(main(), JSON.stringify({ version: 1, tasks: [], goals: [] }))
+    expect(createStore(dir).load().calendars).toEqual([])
+  })
   it('does not leave a .tmp file behind', () => {
     createStore(dir).save(sample('a'))
     expect(existsSync(join(dir, 'plano-semanal.json.tmp'))).toBe(false)

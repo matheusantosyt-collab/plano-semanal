@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { dayKey, weekDays } from '../../../core/dates'
 import { newTask } from '../../../core/tasks'
+import type { CalEvent } from '../../../core/ics'
 import type { AppData, Goal } from '../../../core/types'
 import { Column } from './Column'
 import { DayMenu } from './DayMenu'
@@ -14,6 +15,8 @@ interface Props {
   now: Date
   weekStartKey: string
   goals?: Goal[]
+  /** Calendar entries for the visible week (read-only). */
+  events?: CalEvent[]
   onChange: OnChange
 }
 
@@ -24,7 +27,7 @@ interface MenuState {
   y: number
 }
 
-export function Board({ data, now, weekStartKey, goals = [], onChange }: Props) {
+export function Board({ data, now, weekStartKey, goals = [], events = [], onChange }: Props) {
   const today = dayKey(now)
   const { onReopen, ...actions } = taskActions(onChange, now)
   const days = weekDays(weekStartKey)
@@ -43,6 +46,7 @@ export function Board({ data, now, weekStartKey, goals = [], onChange }: Props) 
             isToday={key === today}
             now={now}
             goals={goals}
+            events={events.filter((e) => e.day === key)}
             tasks={inWeek
               .filter((t) => t.day === key && t.state !== 'done')
               .sort((a, b) => a.due.localeCompare(b.due))}

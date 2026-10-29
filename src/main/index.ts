@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, ipcMain, Notification, type Tray } from 'ele
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { createCalendarFetcher } from './calendar'
 import { createStore, normalize } from './store'
 import {
   applyLaunchAtLogin,
@@ -95,6 +96,8 @@ if (gotLock) {
     })
 
     const store = createStore(app.getPath('userData'))
+    const fetchCalendar = createCalendarFetcher(app.getPath('userData'))
+    ipcMain.handle('calendar:fetch', (_event, url: unknown) => fetchCalendar(url))
     ipcMain.handle('data:load', () => store.load())
     ipcMain.handle('data:save', (_event, data: unknown) => {
       const valid = normalize(data)

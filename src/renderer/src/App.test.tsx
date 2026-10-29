@@ -72,3 +72,46 @@ describe('App week browsing', () => {
     expect(screen.getByLabelText('Dia da tarefa')).toHaveValue(addDays(weekStart(new Date()), 7))
   })
 })
+
+describe('App calendar', () => {
+  const source = { id: 'c', name: 'Trabalho', url: 'https://calendar.example.com/a.ics' }
+  const icsToday = () =>
+    [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:1',
+      'SUMMARY:Feriado',
+      `DTSTART;VALUE=DATE:${dayKey(new Date()).replaceAll('-', '')}`,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n')
+
+  it('shows events from a followed calendar on their day', async () => {
+    ;(window.api as unknown as Record<string, unknown>).fetchCalendar = vi
+      .fn()
+      .mockResolvedValue({ text: icsToday(), fromCache: false })
+    await open({ ...boot(true), calendars: [source] })
+    expect(await screen.findByText('Feriado')).toBeInTheDocument()
+  })
+
+  it('adding a calendar in the dialog saves it with the data', async () => {
+    ;(window.api as unknown as Record<string, unknown>).fetchCalendar = vi
+      .fn()
+      .mockResolvedValue({ text: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR', fromCache: false })
+    await open(boot(true))
+    await userEvent.click(screen.getByRole('button', { name: 'Calendários' }))
+    await userEvent.type(screen.getByLabelText('Nome do calendário'), 'Trabalho')
+    await userEvent.type(screen.getByLabelText('Endereço iCal (.ics)'), 'https://calendar.example.com/a.ics')
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar calendário' }))
+    expect(screen.getByText('Trabalho')).toBeInTheDocument()
+    await waitFor(
+      () => {
+        const calls = (window.api.save as ReturnType<typeof vi.fn>).mock.calls
+        expect(calls.at(-1)?.[0].calendars).toEqual([
+          expect.objectContaining({ name: 'Trabalho', url: 'https://calendar.example.com/a.ics' })
+        ])
+      },
+      { timeout: 3000 }
+    )
+  })
+})

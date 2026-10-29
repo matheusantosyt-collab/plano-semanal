@@ -33,10 +33,18 @@ export interface Settings {
   reducedEffects: boolean
 }
 
+/** An external calendar followed by its public .ics address (read-only). */
+export interface CalendarSource {
+  id: string
+  name: string
+  url: string
+}
+
 export interface AppData {
   version: 1
   tasks: Task[]
   goals: Goal[]
+  calendars: CalendarSource[]
   settings: Settings
 }
 
@@ -44,5 +52,6 @@ export const emptyData: AppData = {
   version: 1,
   tasks: [],
   goals: [],
+  calendars: [],
   settings: { launchAtLogin: true, sound: true, reducedEffects: false }
 }
