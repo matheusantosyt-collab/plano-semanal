@@ -1,4 +1,4 @@
-import type { Task } from '../../../core/types'
+import type { Goal, Task } from '../../../core/types'
 import { TaskCard, type TaskActions } from './TaskCard'
 
 interface Props extends TaskActions {
@@ -6,11 +6,12 @@ interface Props extends TaskActions {
   label: string
   isToday: boolean
   tasks: Task[]
+  goals: Goal[]
   now: Date
   onMove: (taskId: string, day: string) => void
 }
 
-export function Column({ dayKey, label, isToday, tasks, now, onMove, ...actions }: Props) {
+export function Column({ dayKey, label, isToday, tasks, goals, now, onMove, ...actions }: Props) {
   const dayNumber = dayKey.slice(8)
   return (
     <section
@@ -30,7 +31,7 @@ export function Column({ dayKey, label, isToday, tasks, now, onMove, ...actions 
       </h2>
       <div className="column-scroll" data-testid="column-scroll">
         {tasks.map((t) => (
-          <TaskCard key={t.id} task={t} now={now} {...actions} />
+          <TaskCard key={t.id} task={t} now={now} goals={goals} {...actions} />
         ))}
       </div>
     </section>

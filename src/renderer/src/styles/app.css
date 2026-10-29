@@ -219,3 +219,84 @@ body {
   padding: 4px 10px;
   background: #e4e4e7;
 }
+
+.view-switch {
+  display: flex;
+  gap: 4px;
+}
+
+.view-switch .nav-btn[aria-pressed='true'] {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.goals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.goals-list {
+  display: flex;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.goal {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 6px;
+  align-items: center;
+}
+
+.goal .bar {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.goal--met span {
+  color: #16a34a;
+}
+
+.goals-add {
+  display: flex;
+  gap: 4px;
+}
+
+.goals-add input {
+  padding: 3px 6px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.goals-add input[type='number'] {
+  width: 52px;
+}
+
+.goal-select {
+  margin-top: 6px;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+}
+
+.today {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.today-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+}
+
+.today-empty {
+  color: #71717a;
+}

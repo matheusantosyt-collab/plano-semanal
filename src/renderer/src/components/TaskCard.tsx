@@ -1,21 +1,32 @@
 import { useState } from 'react'
 import { deadlineStatus } from '../../../core/deadline'
 import { stepProgress } from '../../../core/tasks'
-import type { Task } from '../../../core/types'
+import type { Goal, Task } from '../../../core/types'
 
 export interface TaskActions {
   onToggleStep: (taskId: string, stepId: string) => void
   onComplete: (taskId: string) => void
   onAddStep: (taskId: string, text: string) => void
   onRemove: (taskId: string) => void
+  onSetGoal: (taskId: string, goalId: string | undefined) => void
 }
 
 interface Props extends TaskActions {
   task: Task
+  goals: Goal[]
   now: Date
 }
 
-export function TaskCard({ task, now, onToggleStep, onComplete, onAddStep, onRemove }: Props) {
+export function TaskCard({
+  task,
+  goals,
+  now,
+  onToggleStep,
+  onComplete,
+  onAddStep,
+  onRemove,
+  onSetGoal
+}: Props) {
   const [newStep, setNewStep] = useState('')
   const status = deadlineStatus(task, now)
   const pct = Math.round(stepProgress(task) * 100)
@@ -71,6 +82,22 @@ export function TaskCard({ task, now, onToggleStep, onComplete, onAddStep, onRem
             ))}
           </ul>
         </>
+      )}
+
+      {!done && goals.length > 0 && (
+        <select
+          className="goal-select"
+          aria-label={`Meta de ${task.title}`}
+          value={task.goalId ?? ""}
+          onChange={(e) => onSetGoal(task.id, e.target.value || undefined)}
+        >
+          <option value="">Sem meta</option>
+          {goals.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.title}
+            </option>
+          ))}
+        </select>
       )}
 
       {!done && (
