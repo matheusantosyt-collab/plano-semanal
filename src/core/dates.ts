@@ -28,3 +28,12 @@ export function weekDays(start: string): string[] {
 export function endOfDay(key: string): string {
   return `${key}T23:59:59`
 }
+
+/** Signed calendar-day difference `to - from`. */
+export function diffDays(from: string, to: string): number {
+  const utc = (key: string): number => {
+    const [y, m, d] = key.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((utc(to) - utc(from)) / 86_400_000)
+}

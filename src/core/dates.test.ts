@@ -24,3 +24,13 @@ describe('dates', () => {
     expect(endOfDay('2026-10-28')).toBe('2026-10-28T23:59:59')
   })
 })
+
+describe('diffDays', () => {
+  it('counts calendar days between keys, signed', async () => {
+    const { diffDays } = await import('./dates')
+    expect(diffDays('2026-10-28', '2026-10-29')).toBe(1)
+    expect(diffDays('2026-10-28', '2026-10-25')).toBe(-3)
+    expect(diffDays('2026-10-31', '2026-11-01')).toBe(1)
+    expect(diffDays('2026-10-28', '2026-10-28')).toBe(0)
+  })
+})
