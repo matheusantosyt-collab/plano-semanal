@@ -42,3 +42,12 @@ describe('App visual effects', () => {
     expect(document.querySelector('.app--reduced')).not.toBeNull()
   })
 })
+
+describe('App save errors', () => {
+  it('tells the user when saving fails', async () => {
+    await open(boot(true))
+    ;(window.api.save as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('ENOSPC'))
+    await userEvent.click(screen.getByRole('button', { name: 'Concluir Teste' }))
+    expect(await screen.findByText(/Não foi possível salvar/, {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+})

@@ -33,6 +33,14 @@ function createWindow(startHidden: boolean): BrowserWindow {
     if (!startHidden) win.show()
   })
 
+  const sendVisibility = (visible: boolean): void => {
+    if (!win.isDestroyed()) win.webContents.send('window:visibility', visible)
+  }
+  win.on('hide', () => sendVisibility(false))
+  win.on('minimize', () => sendVisibility(false))
+  win.on('show', () => sendVisibility(true))
+  win.on('restore', () => sendVisibility(true))
+
   // Closing the window keeps the app (and its alerts) alive in the tray.
   win.on('close', (event) => {
     if (isQuitting) return
@@ -40,8 +48,10 @@ function createWindow(startHidden: boolean): BrowserWindow {
     win.hide()
   })
 
+  // A dropped file or clicked link must never replace the app inside this window.
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (details.url.startsWith('https://')) shell.openExternal(details.url)
     return { action: 'deny' }
   })
 

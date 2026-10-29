@@ -90,6 +90,22 @@ describe('Board', () => {
     ).toBeInTheDocument()
   })
 
+  it('dragging an overdue task to a future day gives it a fresh deadline', () => {
+    const late = task({ day: '2026-10-28', due: '2026-10-26T23:59:59' })
+    render(<Harness initial={withTasks([late])} />)
+    expect(screen.getByText('atrasada há 2 dias')).toBeInTheDocument()
+    const store: Record<string, string> = {}
+    const dataTransfer = {
+      setData: (k: string, v: string) => (store[k] = v),
+      getData: (k: string) => store[k],
+      effectAllowed: 'move'
+    }
+    fireEvent.dragStart(screen.getByTestId('card-t1'), { dataTransfer })
+    fireEvent.drop(screen.getByTestId('column-2026-10-30'), { dataTransfer })
+    expect(screen.queryByText(/atrasada/)).not.toBeInTheDocument()
+    expect(screen.getByText('em 2 dias')).toBeInTheDocument()
+  })
+
   it('a column with 40 tasks scrolls inside itself', () => {
     const many = Array.from({ length: 40 }, (_, i) => task({ id: `m${i}`, title: `Tarefa ${i}` }))
     render(<Harness initial={withTasks(many)} />)

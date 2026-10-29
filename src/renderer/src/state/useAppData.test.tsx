@@ -55,6 +55,23 @@ describe('useAppData', () => {
     expect(api.save.mock.calls[0][0].tasks).toEqual([])
   })
 
+  it('flags a failed save, keeps the edit and retries until it works', async () => {
+    const { result } = await boot(withTasks([task()]))
+    api.save.mockRejectedValueOnce(new Error('ENOSPC'))
+    act(() => result.current.update((d) => ({ ...d, tasks: [] })))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400)
+    })
+    expect(api.save).toHaveBeenCalledTimes(1)
+    expect(result.current.saveError).toBe(true)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(api.save).toHaveBeenCalledTimes(2)
+    expect(api.save.mock.calls[1][0].tasks).toEqual([])
+    expect(result.current.saveError).toBe(false)
+  })
+
   it('rolls tasks over when the clock passes midnight, without a restart', async () => {
     const { result } = await boot(withTasks([task()]))
     expect(result.current.data.tasks[0].day).toBe('2026-10-28')

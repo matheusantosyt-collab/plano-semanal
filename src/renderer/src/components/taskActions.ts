@@ -1,4 +1,4 @@
-import { endOfDay } from '../../../core/dates'
+import { dayKey, endOfDay } from '../../../core/dates'
 import { completeTask, toggleStep } from '../../../core/tasks'
 import type { AppData, Task } from '../../../core/types'
 import type { TaskActions } from './TaskCard'
@@ -15,12 +15,13 @@ export function taskActions(
 
   return {
     onMove: (id, day) =>
-      mapTask(id, (t) => ({
-        ...t,
-        day,
-        // A task that has not been given a custom time follows its day.
-        due: t.due === endOfDay(t.day) ? endOfDay(day) : t.due
-      })),
+      mapTask(id, (t) => {
+        // A task without a custom time follows its day. An overdue task moved to today or later
+        // gets a fresh deadline; otherwise it would stay late no matter where it is dragged.
+        const reschedule =
+          t.due === endOfDay(t.day) || (new Date(t.due) < now && day >= dayKey(now))
+        return { ...t, day, due: reschedule ? endOfDay(day) : t.due }
+      }),
     onToggleStep: (id, stepId) => mapTask(id, (t) => toggleStep(t, stepId)),
     onComplete: (id) => mapTask(id, (t) => completeTask(t, now)),
     onAddStep: (id, text) =>

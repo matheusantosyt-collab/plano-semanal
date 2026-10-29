@@ -5,18 +5,23 @@ import { emptyData, type AppData } from '../../../core/types'
 import { useNow } from './useNow'
 
 const SAVE_DEBOUNCE_MS = 400
+const SAVE_RETRY_MS = 5000
 
 export interface AppState {
   data: AppData
   update: (fn: (d: AppData) => AppData) => void
   loaded: boolean
   now: Date
+  /** True while the last save failed (e.g. disk full); it keeps retrying. */
+  saveError: boolean
 }
 
 export function useAppData(): AppState {
   const now = useNow()
   const [data, setData] = useState<AppData>(emptyData)
   const [loaded, setLoaded] = useState(false)
+  const [saveError, setSaveError] = useState(false)
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef(data)
   const dirty = useRef(false)
   latest.current = data
@@ -52,26 +57,38 @@ export function useAppData(): AppState {
     if (tasks.some((t, i) => t !== current.tasks[i])) update((d) => ({ ...d, tasks }))
   }, [loaded, today, update])
 
+  // Writes the latest data. A failed save keeps the edit dirty and retries, so nothing is silently dropped.
+  const persist = useCallback(function persist(): void {
+    dirty.current = false
+    Promise.resolve(window.api.save(latest.current)).then(
+      () => setSaveError(false),
+      () => {
+        dirty.current = true
+        setSaveError(true)
+        if (retry.current) clearTimeout(retry.current)
+        retry.current = setTimeout(persist, SAVE_RETRY_MS)
+      }
+    )
+  }, [])
+
   // Debounced save after every change.
   useEffect(() => {
     if (!dirty.current) return
-    const id = setTimeout(() => {
-      dirty.current = false
-      void window.api.save(latest.current)
-    }, SAVE_DEBOUNCE_MS)
+    const id = setTimeout(persist, SAVE_DEBOUNCE_MS)
     return () => clearTimeout(id)
-  }, [data])
+  }, [data, persist])
 
   // Do not lose the last edit when the window goes away.
   useEffect(() => {
     const flush = (): void => {
-      if (!dirty.current) return
-      dirty.current = false
-      void window.api.save(latest.current)
+      if (dirty.current) persist()
     }
     window.addEventListener('pagehide', flush)
-    return () => window.removeEventListener('pagehide', flush)
-  }, [])
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      if (retry.current) clearTimeout(retry.current)
+    }
+  }, [persist])
 
-  return { data, update, loaded, now }
+  return { data, update, loaded, now, saveError }
 }

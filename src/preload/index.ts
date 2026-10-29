@@ -6,7 +6,13 @@ const api = {
   load: (): Promise<AppData> => ipcRenderer.invoke('data:load'),
   save: (data: AppData): Promise<void> => ipcRenderer.invoke('data:save', data),
   setLaunchAtLogin: (value: boolean): Promise<void> => ipcRenderer.invoke('login:set', value),
-  notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body)
+  notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body),
+  /** Fires with false when the window is hidden or minimized, true when it is shown again. */
+  onWindowVisibility: (cb: (visible: boolean) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, visible: boolean): void => cb(visible)
+    ipcRenderer.on('window:visibility', handler)
+    return () => ipcRenderer.removeListener('window:visibility', handler)
+  }
 }
 
 export type Api = typeof api

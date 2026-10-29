@@ -8,6 +8,13 @@ export function hasWebGL(): boolean {
   }
 }
 
+let paused = false
+
+/** Called from the window's show/hide events: a hidden window must not keep drawing frames. */
+export function setEffectsPaused(value: boolean): void {
+  paused = value
+}
+
 /** Calls `fn` on animation frames at most `fps` times a second, and not at all while the page is hidden. */
 export function startLoop(fn: (timeMs: number) => void, fps = 30): () => void {
   let raf = 0
@@ -15,7 +22,7 @@ export function startLoop(fn: (timeMs: number) => void, fps = 30): () => void {
   const interval = 1000 / fps
   const tick = (t: number): void => {
     raf = requestAnimationFrame(tick)
-    if (document.hidden || t - last < interval) return
+    if (paused || document.hidden || t - last < interval) return
     last = t
     fn(t)
   }

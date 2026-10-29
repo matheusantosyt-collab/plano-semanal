@@ -13,15 +13,19 @@ import { SettingsMenu } from './components/SettingsMenu'
 import { StatsBar } from './components/StatsBar'
 import { TodayView } from './components/TodayView'
 import { ViewSwitch, type View } from './components/ViewSwitch'
+import { setEffectsPaused } from './effects/webgl'
 import { useAlerts } from './state/useAlerts'
 import { useAppData } from './state/useAppData'
 
 function App() {
-  const { data, update, loaded, now } = useAppData()
+  const { data, update, loaded, now, saveError } = useAppData()
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<View>('week')
   const { summary } = useAlerts(data.tasks, now, data.settings)
   const reduced = data.settings.reducedEffects
+
+  // Heavy effects stop drawing while the window is hidden in the tray.
+  useEffect(() => window.api.onWindowVisibility?.((visible) => setEffectsPaused(!visible)), [])
 
   // A finished task (or a goal it completes) plays the celebration.
   const doneCount = data.tasks.filter((t) => t.state === 'done').length
@@ -70,6 +74,11 @@ function App() {
         />
       </header>
 
+      {saveError && (
+        <div className="alert-banner alert-banner--overdue" role="alert">
+          Não foi possível salvar seus dados. Tentando de novo…
+        </div>
+      )}
       <AlertBanner summary={summary} />
 
       <GoalsBar
