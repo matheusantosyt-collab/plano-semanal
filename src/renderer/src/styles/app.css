@@ -123,15 +123,15 @@ body {
 }
 
 .card--overdue {
-  border-left: 3px solid #dc2626;
+  box-shadow: 0 0 0 1px #dc2626;
 }
 
 .card--today {
-  border-left: 3px solid #f59e0b;
+  box-shadow: 0 0 0 1px #f59e0b;
 }
 
 .card--soon {
-  border-left: 3px solid #3b82f6;
+  box-shadow: 0 0 0 1px #bfdbfe;
 }
 
 .card-head {
