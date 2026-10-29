@@ -1,0 +1,34 @@
+import type { App } from 'electron'
+
+const HIDDEN_FLAG = '--hidden'
+
+/** Registers (or removes) the app as a Windows login item that starts hidden in the tray. */
+export function applyLaunchAtLogin(
+  app: Pick<App, 'setLoginItemSettings'>,
+  enabled: boolean
+): void {
+  app.setLoginItemSettings({ openAtLogin: enabled, args: [HIDDEN_FLAG] })
+}
+
+export function shouldStartHidden(argv: string[]): boolean {
+  return argv.includes(HIDDEN_FLAG)
+}
+
+interface SingleInstanceApp {
+  requestSingleInstanceLock(): boolean
+  quit(): void
+  on(event: 'second-instance', listener: () => void): unknown
+}
+
+/** Returns false (and quits) when another instance is already running; otherwise focuses it on a second launch. */
+export function ensureSingleInstance(
+  app: SingleInstanceApp,
+  focus: () => void
+): boolean {
+  if (!app.requestSingleInstanceLock()) {
+    app.quit()
+    return false
+  }
+  app.on('second-instance', focus)
+  return true
+}

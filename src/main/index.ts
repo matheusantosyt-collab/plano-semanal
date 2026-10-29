@@ -1,22 +1,27 @@
-import { app, shell, BrowserWindow, ipcMain, Notification } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, Notification, type Tray } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { createStore } from './store'
+import { applyLaunchAtLogin, ensureSingleInstance, shouldStartHidden } from './lifecycle'
+import { createTray, showWindow } from './tray'
 import type { AppData } from '../core/types'
 
 // Lets the data folder live outside the default profile (e.g. when the C: drive is full).
 if (process.env['PLANO_DATA_DIR']) app.setPath('userData', process.env['PLANO_DATA_DIR'])
 
-function createWindow(): void {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
+let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
+
+function createWindow(startHidden: boolean): BrowserWindow {
+  const win = new BrowserWindow({
     width: 1280,
     height: 800,
     title: 'Plano Semanal',
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -24,62 +29,73 @@ function createWindow(): void {
     }
   })
 
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+  win.on('ready-to-show', () => {
+    if (!startHidden) win.show()
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
+  // Closing the window keeps the app (and its alerts) alive in the tray.
+  win.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    win.hide()
+  })
+
+  win.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
   // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return win
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.planosemanal.app')
-
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
-
-  const store = createStore(app.getPath('userData'))
-  ipcMain.handle('data:load', () => store.load())
-  ipcMain.handle('data:save', (_event, data: AppData) => store.save(data))
-  ipcMain.handle('notify', (_event, title: string, body: string) => {
-    if (Notification.isSupported()) new Notification({ title, body }).show()
-  })
-
-  createWindow()
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
+const gotLock = ensureSingleInstance(app, () => {
+  if (mainWindow) showWindow(mainWindow)
 })
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+if (gotLock) {
+  app.whenReady().then(() => {
+    electronApp.setAppUserModelId('com.planosemanal.app')
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+
+    const store = createStore(app.getPath('userData'))
+    ipcMain.handle('data:load', () => store.load())
+    ipcMain.handle('data:save', (_event, data: AppData) => store.save(data))
+    ipcMain.handle('notify', (_event, title: string, body: string) => {
+      if (!Notification.isSupported()) return
+      const notification = new Notification({ title, body })
+      notification.on('click', () => mainWindow && showWindow(mainWindow))
+      notification.show()
+    })
+
+    // Dev runs must not register the dev Electron binary as a login item.
+    const setLogin = (enabled: boolean): void => {
+      if (app.isPackaged) applyLaunchAtLogin(app, enabled)
+    }
+    ipcMain.handle('login:set', (_event, enabled: boolean) => setLogin(enabled))
+    setLogin(store.load().settings.launchAtLogin)
+
+    mainWindow = createWindow(shouldStartHidden(process.argv))
+    tray = createTray(icon, mainWindow, () => {
+      isQuitting = true
+      app.quit()
+    })
+
+    app.on('activate', () => {
+      if (mainWindow) showWindow(mainWindow)
+    })
+  })
+
+  app.on('before-quit', () => {
+    isQuitting = true
+    tray?.destroy()
+  })
+}
