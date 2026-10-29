@@ -1,12 +1,16 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { AppData } from '../core/types'
 
-// Custom APIs for renderer
-const api = {}
+const api = {
+  load: (): Promise<AppData> => ipcRenderer.invoke('data:load'),
+  save: (data: AppData): Promise<void> => ipcRenderer.invoke('data:save', data),
+  setLaunchAtLogin: (value: boolean): Promise<void> => ipcRenderer.invoke('login:set', value),
+  notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body)
+}
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
+export type Api = typeof api
+
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
