@@ -14,6 +14,13 @@ export function shouldStartHidden(argv: string[]): boolean {
   return argv.includes(HIDDEN_FLAG)
 }
 
+/** A system notification is only useful when the window is not already in front of the user. */
+export function shouldShowSystemNotification(
+  win: { isVisible(): boolean; isFocused(): boolean } | null
+): boolean {
+  return !win || !(win.isVisible() && win.isFocused())
+}
+
 interface SingleInstanceApp {
   requestSingleInstanceLock(): boolean
   quit(): void

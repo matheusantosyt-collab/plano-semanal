@@ -1,9 +1,37 @@
-import { endOfDay, weekDays } from './dates'
+import { dayKey, endOfDay, weekDays, weekStartOfKey } from './dates'
 import { deadlineStatus } from './deadline'
 import type { Goal, Task } from './types'
 
-export function newTask(title: string, day: string): Task {
-  return { id: crypto.randomUUID(), title, day, due: endOfDay(day), steps: [], state: 'pending' }
+/** `time` is an optional `HH:MM`; without it the deadline is the end of the day. */
+export function newTask(title: string, day: string, time?: string): Task {
+  const due = time ? `${day}T${time}:00` : endOfDay(day)
+  return { id: crypto.randomUUID(), title, day, due, steps: [], state: 'pending' }
+}
+
+/** Sets the deadline hour on the task's day; an empty time restores the end-of-day default. */
+export function setDueTime(task: Task, time: string): Task {
+  return { ...task, due: time ? `${task.day}T${time}:00` : endOfDay(task.day) }
+}
+
+/** Pending <-> doing. A finished task is left alone. */
+export function toggleDoing(task: Task): Task {
+  if (task.state === 'done') return task
+  return { ...task, state: task.state === 'doing' ? 'pending' : 'doing' }
+}
+
+export function reopenTask(task: Task): Task {
+  const { doneAt: _doneAt, ...rest } = task
+  return { ...rest, state: 'pending' }
+}
+
+/**
+ * Moves a task to another day, keeping its hour. If that lands on a time already past today,
+ * the deadline falls back to the end of the day, so a late task can be rescheduled by moving it.
+ */
+export function moveTask(task: Task, day: string, now: Date): Task {
+  let due = `${day}${task.due.slice(10)}`
+  if (new Date(due) < now && day >= dayKey(now)) due = endOfDay(day)
+  return { ...task, day, due }
 }
 
 /** Share of completed steps, 0..1. A task without steps has 0 progress. */
@@ -24,8 +52,15 @@ export function toggleStep(task: Task, stepId: string): Task {
 }
 
 /** Unfinished tasks planned before `today` move to `today`; their deadline stays, so they show as overdue. */
-export function rolloverTasks(tasks: Task[], today: string): Task[] {
-  return tasks.map((t) => (t.state !== 'done' && t.day < today ? { ...t, day: today } : t))
+export function rolloverTasks(tasks: Task[], today: string, goals: Goal[] = []): Task[] {
+  const thisWeek = weekStartOfKey(today)
+  return tasks.map((t) => {
+    if (t.state === 'done' || t.day >= today) return t
+    // A goal from an earlier week must not be credited by a task that now belongs to this week.
+    const goal = t.goalId ? goals.find((g) => g.id === t.goalId) : undefined
+    const stale = goal !== undefined && goal.weekStart !== thisWeek
+    return { ...t, day: today, goalId: stale ? undefined : t.goalId }
+  })
 }
 
 /** Goal progress is the number of finished tasks linked to the goal. */

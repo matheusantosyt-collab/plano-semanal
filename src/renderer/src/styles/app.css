@@ -747,3 +747,153 @@ select {
     transition: none;
   }
 }
+
+/* ---------- Card tools (hover) ---------- */
+
+.card-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(31 29 43 / 0.14);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+
+.card:hover .card-tools,
+.card:focus-within .card-tools {
+  opacity: 1;
+}
+
+.card-tools .icon-btn {
+  opacity: 1;
+}
+
+/* ---------- Quick add with day and hour ---------- */
+
+.quick-add-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.quick-add-row .quick-add {
+  flex: 1;
+}
+
+.quick-date,
+.card-when input {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.quick-date:focus,
+.card-when input:focus {
+  background: var(--card);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.card-when {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.card-when input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+/* ---------- In progress and the done strip ---------- */
+
+.card-doing {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.card--doing {
+  background: linear-gradient(0deg, var(--accent-wash), var(--accent-wash)), var(--card);
+}
+
+.done-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: var(--radius-col);
+  background: var(--glass);
+  overflow: hidden;
+}
+
+.done-strip-title {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.done-strip-empty {
+  color: var(--ink-soft);
+}
+
+.done-strip-list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.done-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.done-chip span {
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+
+.done-chip .icon-btn {
+  opacity: 1;
+}
+
+.app-error {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  gap: 12px;
+  text-align: center;
+}
+
+.app-error h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+}

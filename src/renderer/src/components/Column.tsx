@@ -8,10 +8,9 @@ interface Props extends TaskActions {
   tasks: Task[]
   goals: Goal[]
   now: Date
-  onMove: (taskId: string, day: string) => void
 }
 
-export function Column({ dayKey, label, isToday, tasks, goals, now, onMove, ...actions }: Props) {
+export function Column({ dayKey, label, isToday, tasks, goals, now, ...actions }: Props) {
   const dayNumber = dayKey.slice(8)
   return (
     <section
@@ -22,7 +21,7 @@ export function Column({ dayKey, label, isToday, tasks, goals, now, onMove, ...a
       onDrop={(e) => {
         e.preventDefault()
         const id = e.dataTransfer.getData('text/plain')
-        if (id) onMove(id, dayKey)
+        if (id) actions.onMove(id, dayKey)
       }}
     >
       <h2 className="column-title">

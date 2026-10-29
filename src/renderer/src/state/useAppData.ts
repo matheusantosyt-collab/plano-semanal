@@ -53,14 +53,14 @@ export function useAppData(): AppState {
   useEffect(() => {
     if (!loaded) return
     const current = latest.current
-    const tasks = rolloverTasks(current.tasks, today)
+    const tasks = rolloverTasks(current.tasks, today, current.goals)
     if (tasks.some((t, i) => t !== current.tasks[i])) update((d) => ({ ...d, tasks }))
   }, [loaded, today, update])
 
   // Writes the latest data. A failed save keeps the edit dirty and retries, so nothing is silently dropped.
-  const persist = useCallback(function persist(): void {
+  const persist = useCallback(function persist(): Promise<void> {
     dirty.current = false
-    Promise.resolve(window.api.save(latest.current)).then(
+    return Promise.resolve(window.api.save(latest.current)).then(
       () => setSaveError(false),
       () => {
         dirty.current = true
@@ -74,18 +74,23 @@ export function useAppData(): AppState {
   // Debounced save after every change.
   useEffect(() => {
     if (!dirty.current) return
-    const id = setTimeout(persist, SAVE_DEBOUNCE_MS)
+    const id = setTimeout(() => void persist(), SAVE_DEBOUNCE_MS)
     return () => clearTimeout(id)
   }, [data, persist])
 
   // Do not lose the last edit when the window goes away.
   useEffect(() => {
     const flush = (): void => {
-      if (dirty.current) persist()
+      if (dirty.current) void persist()
     }
     window.addEventListener('pagehide', flush)
+    // The main process asks for a last save before the app quits from the tray.
+    const stopFlush = window.api.onFlushRequest?.(async () => {
+      if (dirty.current) await persist()
+    })
     return () => {
       window.removeEventListener('pagehide', flush)
+      stopFlush?.()
       if (retry.current) clearTimeout(retry.current)
     }
   }, [persist])

@@ -1,23 +1,89 @@
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'fs'
 import { join } from 'path'
-import { emptyData, type AppData } from '../core/types'
+import { endOfDay } from '../core/dates'
+import {
+  emptyData,
+  type AppData,
+  type Goal,
+  type Settings,
+  type Step,
+  type Task,
+  type TaskState
+} from '../core/types'
 
 const FILE = 'plano-semanal.json'
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/
+const STATES: TaskState[] = ['pending', 'doing', 'done']
 
 export interface Store {
   load(): AppData
   save(data: AppData): void
 }
 
-function isAppData(value: unknown): value is AppData {
-  const v = value as Partial<AppData> | null
-  return !!v && v.version === 1 && Array.isArray(v.tasks) && Array.isArray(v.goals)
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+
+function normalizeStep(raw: unknown): Step | null {
+  if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.text !== 'string') return null
+  return { id: raw.id, text: raw.text, done: raw.done === true }
+}
+
+function normalizeTask(raw: unknown): Task | null {
+  if (!isObject(raw)) return null
+  if (typeof raw.id !== 'string' || typeof raw.title !== 'string') return null
+  if (typeof raw.day !== 'string' || !DAY.test(raw.day)) return null
+  const due =
+    typeof raw.due === 'string' && DATETIME.test(raw.due) && !Number.isNaN(new Date(raw.due).getTime())
+      ? raw.due
+      : endOfDay(raw.day)
+  const task: Task = {
+    id: raw.id,
+    title: raw.title,
+    day: raw.day,
+    due,
+    steps: Array.isArray(raw.steps)
+      ? raw.steps.map(normalizeStep).filter((s): s is Step => s !== null)
+      : [],
+    state: STATES.includes(raw.state as TaskState) ? (raw.state as TaskState) : 'pending'
+  }
+  if (typeof raw.goalId === 'string') task.goalId = raw.goalId
+  if (typeof raw.doneAt === 'string') task.doneAt = raw.doneAt
+  return task
+}
+
+function normalizeGoal(raw: unknown): Goal | null {
+  if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.title !== 'string') return null
+  if (typeof raw.target !== 'number' || !Number.isFinite(raw.target) || raw.target < 1) return null
+  if (typeof raw.weekStart !== 'string' || !DAY.test(raw.weekStart)) return null
+  return { id: raw.id, title: raw.title, target: raw.target, weekStart: raw.weekStart }
+}
+
+function normalizeSettings(raw: unknown): Settings {
+  const s = isObject(raw) ? raw : {}
+  const pick = (key: keyof Settings): boolean =>
+    typeof s[key] === 'boolean' ? (s[key] as boolean) : emptyData.settings[key]
+  return {
+    launchAtLogin: pick('launchAtLogin'),
+    sound: pick('sound'),
+    reducedEffects: pick('reducedEffects')
+  }
+}
+
+/** Turns anything parsed from disk or sent over IPC into valid app data, or null if it is not app data at all. */
+export function normalize(value: unknown): AppData | null {
+  if (!isObject(value) || value.version !== 1) return null
+  if (!Array.isArray(value.tasks) || !Array.isArray(value.goals)) return null
+  return {
+    version: 1,
+    tasks: value.tasks.map(normalizeTask).filter((t): t is Task => t !== null),
+    goals: value.goals.map(normalizeGoal).filter((g): g is Goal => g !== null),
+    settings: normalizeSettings(value.settings)
+  }
 }
 
 function read(path: string): AppData | null {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
-    return isAppData(parsed) ? { ...parsed, settings: { ...emptyData.settings, ...parsed.settings } } : null
+    return normalize(JSON.parse(readFileSync(path, 'utf8')))
   } catch {
     return null
   }

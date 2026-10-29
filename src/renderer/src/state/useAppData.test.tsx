@@ -72,6 +72,22 @@ describe('useAppData', () => {
     expect(result.current.saveError).toBe(false)
   })
 
+  it('flushes an unsaved edit when the main process asks before quitting', async () => {
+    let request: () => Promise<void> = async () => {}
+    ;(api as unknown as Record<string, unknown>).onFlushRequest = (cb: () => Promise<void>) => {
+      request = cb
+      return () => {}
+    }
+    const { result } = await boot(withTasks([task()]))
+    act(() => result.current.update((d) => ({ ...d, tasks: [] })))
+    expect(api.save).not.toHaveBeenCalled()
+    await act(async () => {
+      await request()
+    })
+    expect(api.save).toHaveBeenCalledTimes(1)
+    expect(api.save.mock.calls[0][0].tasks).toEqual([])
+  })
+
   it('rolls tasks over when the clock passes midnight, without a restart', async () => {
     const { result } = await boot(withTasks([task()]))
     expect(result.current.data.tasks[0].day).toBe('2026-10-28')

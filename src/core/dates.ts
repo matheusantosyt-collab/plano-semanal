@@ -29,6 +29,11 @@ export function endOfDay(key: string): string {
   return `${key}T23:59:59`
 }
 
+/** Monday of the week that contains the given day key. */
+export function weekStartOfKey(key: string): string {
+  return weekStart(parseKey(key))
+}
+
 /** Signed calendar-day difference `to - from`. */
 export function diffDays(from: string, to: string): number {
   const utc = (key: string): number => {

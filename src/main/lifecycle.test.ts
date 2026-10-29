@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { applyLaunchAtLogin, ensureSingleInstance, shouldStartHidden } from './lifecycle'
+import {
+  applyLaunchAtLogin,
+  ensureSingleInstance,
+  shouldShowSystemNotification,
+  shouldStartHidden
+} from './lifecycle'
 
 describe('applyLaunchAtLogin', () => {
   it('enables launch at login in hidden mode', () => {
@@ -44,4 +49,15 @@ describe('ensureSingleInstance', () => {
     handlers['second-instance']()
     expect(focus).toHaveBeenCalled()
   })
+})
+
+describe('shouldShowSystemNotification', () => {
+  const win = (visible: boolean, focused: boolean) => ({ isVisible: () => visible, isFocused: () => focused })
+  it('shows when there is no window', () => expect(shouldShowSystemNotification(null)).toBe(true))
+  it('stays quiet while the window is visible and focused', () =>
+    expect(shouldShowSystemNotification(win(true, true))).toBe(false))
+  it('shows when the window is visible but not focused', () =>
+    expect(shouldShowSystemNotification(win(true, false))).toBe(true))
+  it('shows when the window is hidden in the tray', () =>
+    expect(shouldShowSystemNotification(win(false, false))).toBe(true))
 })

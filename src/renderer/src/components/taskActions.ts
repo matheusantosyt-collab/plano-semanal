@@ -1,5 +1,4 @@
-import { dayKey, endOfDay } from '../../../core/dates'
-import { completeTask, toggleStep } from '../../../core/tasks'
+import { completeTask, moveTask, reopenTask, setDueTime, toggleDoing, toggleStep } from '../../../core/tasks'
 import type { AppData, Task } from '../../../core/types'
 import type { TaskActions } from './TaskCard'
 
@@ -9,19 +8,15 @@ export type OnChange = (fn: (d: AppData) => AppData) => void
 export function taskActions(
   onChange: OnChange,
   now: Date
-): TaskActions & { onMove: (taskId: string, day: string) => void } {
+): TaskActions & { onReopen: (taskId: string) => void } {
   const mapTask = (id: string, fn: (t: Task) => Task): void =>
     onChange((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? fn(t) : t)) }))
 
   return {
-    onMove: (id, day) =>
-      mapTask(id, (t) => {
-        // A task without a custom time follows its day. An overdue task moved to today or later
-        // gets a fresh deadline; otherwise it would stay late no matter where it is dragged.
-        const reschedule =
-          t.due === endOfDay(t.day) || (new Date(t.due) < now && day >= dayKey(now))
-        return { ...t, day, due: reschedule ? endOfDay(day) : t.due }
-      }),
+    onMove: (id, day) => mapTask(id, (t) => moveTask(t, day, now)),
+    onSetDue: (id, time) => mapTask(id, (t) => setDueTime(t, time)),
+    onToggleDoing: (id) => mapTask(id, toggleDoing),
+    onReopen: (id) => mapTask(id, reopenTask),
     onToggleStep: (id, stepId) => mapTask(id, (t) => toggleStep(t, stepId)),
     onComplete: (id) => mapTask(id, (t) => completeTask(t, now)),
     onAddStep: (id, text) =>

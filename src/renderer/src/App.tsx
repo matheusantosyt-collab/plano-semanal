@@ -40,7 +40,8 @@ function App() {
   if (!loaded) return null
 
   const today = dayKey(now)
-  const start = addDays(weekStart(now), offset * 7)
+  // Today always means this week, even if another week was being browsed.
+  const start = addDays(weekStart(now), (view === 'today' ? 0 : offset) * 7)
   const goals = data.goals.filter((g) => g.weekStart === start)
 
   return (
@@ -69,8 +70,10 @@ function App() {
           onChange={(settings) => update((d) => ({ ...d, settings }))}
         />
         <QuickAdd
-          day={today}
-          onAdd={(title, day) => update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day)] }))}
+          day={start === weekStart(now) ? today : start}
+          onAdd={(title, day, time) =>
+            update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day, time)] }))
+          }
         />
       </header>
 
@@ -104,7 +107,7 @@ function App() {
       {view === 'week' ? (
         <Board data={data} now={now} weekStartKey={start} goals={goals} onChange={update} />
       ) : (
-        <TodayView data={data} now={now} goals={data.goals.filter((g) => g.weekStart === weekStart(now))} onChange={update} />
+        <TodayView data={data} now={now} goals={goals} onChange={update} />
       )}
     </main>
   )

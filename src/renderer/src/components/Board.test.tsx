@@ -62,11 +62,45 @@ describe('Board', () => {
     expect(screen.getByRole('checkbox', { name: 'Revisar' })).toBeInTheDocument()
   })
 
-  it('completing a task marks it done', async () => {
+  it('completing a task moves it to the weekly done strip, and it can be reopened', async () => {
     render(<Harness initial={withTasks([task()])} />)
     await userEvent.click(screen.getByRole('button', { name: 'Concluir Relatório' }))
-    expect(screen.getByTestId('card-t1')).toHaveAttribute('data-state', 'done')
+    expect(within(screen.getByTestId('column-2026-10-28')).queryByText('Relatório')).not.toBeInTheDocument()
+    const strip = screen.getByTestId('done-strip')
+    expect(within(strip).getByText('Relatório')).toBeInTheDocument()
+    await userEvent.click(within(strip).getByRole('button', { name: 'Reabrir Relatório' }))
+    expect(within(screen.getByTestId('column-2026-10-28')).getByText('Relatório')).toBeInTheDocument()
   })
+
+  it('the done strip says so when nothing is finished', () => {
+    render(<Harness initial={withTasks([task()])} />)
+    expect(within(screen.getByTestId('done-strip')).getByText('Nada concluído ainda')).toBeInTheDocument()
+  })
+
+  it('the date field on a card moves the task, without dragging', () => {
+    render(<Harness initial={withTasks([task()])} />)
+    fireEvent.change(screen.getByLabelText('Dia de Relatório'), { target: { value: '2026-10-30' } })
+    expect(within(screen.getByTestId('column-2026-10-30')).getByText('Relatório')).toBeInTheDocument()
+  })
+
+  it('the time field sets the deadline hour', () => {
+    render(<Harness initial={withTasks([task()])} />)
+    const field = screen.getByLabelText('Hora do prazo de Relatório')
+    fireEvent.change(field, { target: { value: '09:00' } })
+    expect(screen.getByText('atrasada')).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '18:00' } })
+    expect(screen.getByText('vence hoje')).toBeInTheDocument()
+  })
+
+  it('the play button marks a task as in progress and back', async () => {
+    render(<Harness initial={withTasks([task()])} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Começar Relatório' }))
+    expect(screen.getByTestId('card-t1')).toHaveAttribute('data-state', 'doing')
+    expect(within(screen.getByTestId('card-t1')).getByText('em andamento')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pausar Relatório' }))
+    expect(screen.getByTestId('card-t1')).toHaveAttribute('data-state', 'pending')
+  })
+
 
   it('removing a task takes it off the board', async () => {
     render(<Harness initial={withTasks([task()])} />)
@@ -149,5 +183,22 @@ describe('QuickAdd', () => {
     render(<QuickAdd day="2026-10-28" onAdd={() => {}} />)
     fireEvent.keyDown(window, { key: 'n', ctrlKey: true })
     expect(screen.getByPlaceholderText(/Nova tarefa/)).toHaveFocus()
+  })
+})
+
+describe('QuickAdd for future days', () => {
+  it('adds the task on the chosen day', async () => {
+    const calls: unknown[] = []
+    render(<QuickAdd day="2026-10-28" onAdd={(t, d, tm) => calls.push([t, d, tm])} />)
+    fireEvent.change(screen.getByLabelText('Dia da tarefa'), { target: { value: '2026-11-02' } })
+    await userEvent.type(screen.getByPlaceholderText(/Nova tarefa/), 'Viagem{Enter}')
+    expect(calls).toEqual([['Viagem', '2026-11-02', undefined]])
+  })
+  it('passes the optional hour', async () => {
+    const calls: unknown[] = []
+    render(<QuickAdd day="2026-10-28" onAdd={(t, d, tm) => calls.push([t, d, tm])} />)
+    fireEvent.change(screen.getByLabelText('Hora (opcional)'), { target: { value: '09:30' } })
+    await userEvent.type(screen.getByPlaceholderText(/Nova tarefa/), 'Reunião{Enter}')
+    expect(calls).toEqual([['Reunião', '2026-10-28', '09:30']])
   })
 })

@@ -2,10 +2,14 @@ import { app, shell, BrowserWindow, ipcMain, Notification, type Tray } from 'ele
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { createStore } from './store'
-import { applyLaunchAtLogin, ensureSingleInstance, shouldStartHidden } from './lifecycle'
+import { createStore, normalize } from './store'
+import {
+  applyLaunchAtLogin,
+  ensureSingleInstance,
+  shouldShowSystemNotification,
+  shouldStartHidden
+} from './lifecycle'
 import { createTray, showWindow } from './tray'
-import type { AppData } from '../core/types'
 
 // Lets the data folder live outside the default profile (e.g. when the C: drive is full).
 if (process.env['PLANO_DATA_DIR']) app.setPath('userData', process.env['PLANO_DATA_DIR'])
@@ -64,6 +68,20 @@ function createWindow(startHidden: boolean): BrowserWindow {
   return win
 }
 
+/** Asks the renderer to save, and resolves when it says so (or after 2 s, so quitting never hangs). */
+function requestFlush(win: BrowserWindow): Promise<void> {
+  return new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer)
+      ipcMain.removeListener('app:flushed', done)
+      resolve()
+    }
+    const timer = setTimeout(done, 2000)
+    ipcMain.once('app:flushed', done)
+    win.webContents.send('app:flush')
+  })
+}
+
 const gotLock = ensureSingleInstance(app, () => {
   if (mainWindow) showWindow(mainWindow)
 })
@@ -78,9 +96,14 @@ if (gotLock) {
 
     const store = createStore(app.getPath('userData'))
     ipcMain.handle('data:load', () => store.load())
-    ipcMain.handle('data:save', (_event, data: AppData) => store.save(data))
-    ipcMain.handle('notify', (_event, title: string, body: string) => {
-      if (!Notification.isSupported()) return
+    ipcMain.handle('data:save', (_event, data: unknown) => {
+      const valid = normalize(data)
+      if (!valid) throw new Error('Invalid app data')
+      store.save(valid)
+    })
+    ipcMain.handle('notify', (_event, title: unknown, body: unknown) => {
+      if (typeof title !== 'string' || typeof body !== 'string') return
+      if (!Notification.isSupported() || !shouldShowSystemNotification(mainWindow)) return
       const notification = new Notification({ title, body })
       notification.on('click', () => mainWindow && showWindow(mainWindow))
       notification.show()
@@ -90,7 +113,9 @@ if (gotLock) {
     const setLogin = (enabled: boolean): void => {
       if (app.isPackaged) applyLaunchAtLogin(app, enabled)
     }
-    ipcMain.handle('login:set', (_event, enabled: boolean) => setLogin(enabled))
+    ipcMain.handle('login:set', (_event, enabled: unknown) => {
+      if (typeof enabled === 'boolean') setLogin(enabled)
+    })
     setLogin(store.load().settings.launchAtLogin)
 
     mainWindow = createWindow(shouldStartHidden(process.argv))
@@ -104,8 +129,19 @@ if (gotLock) {
     })
   })
 
-  app.on('before-quit', () => {
+  // Before quitting from the tray, give the window a moment to write its last edit.
+  let flushed = false
+  app.on('before-quit', (event) => {
     isQuitting = true
-    tray?.destroy()
+    if (flushed || !mainWindow || mainWindow.isDestroyed()) {
+      tray?.destroy()
+      return
+    }
+    event.preventDefault()
+    flushed = true
+    requestFlush(mainWindow).finally(() => {
+      tray?.destroy()
+      app.quit()
+    })
   })
 }

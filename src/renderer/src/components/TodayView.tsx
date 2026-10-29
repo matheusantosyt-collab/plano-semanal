@@ -12,7 +12,7 @@ interface Props {
 
 export function TodayView({ data, now, goals = [], onChange }: Props) {
   const today = dayKey(now)
-  const { onMove: _onMove, ...actions } = taskActions(onChange, now)
+  const { onReopen: _onReopen, ...actions } = taskActions(onChange, now)
   const tasks = data.tasks.filter((t) => t.day === today).sort((a, b) => a.due.localeCompare(b.due))
 
   return (

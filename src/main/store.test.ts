@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { createStore } from './store'
+import { createStore, normalize } from './store'
 import { emptyData, type AppData } from '../core/types'
 
 let dir: string
@@ -59,6 +59,32 @@ describe('createStore', () => {
     expect(createStore(dir).load().settings).toEqual({ ...emptyData.settings, sound: false })
     writeFileSync(main(), JSON.stringify({ version: 1, tasks: [], goals: [] }))
     expect(createStore(dir).load().settings).toEqual(emptyData.settings)
+  })
+  it('repairs tasks with missing fields and drops tasks that cannot be used', () => {
+    writeFileSync(
+      main(),
+      JSON.stringify({
+        version: 1,
+        goals: [{ id: 'g', title: 'ok', target: 2, weekStart: '2026-10-26' }, { id: 'bad', title: 'x', target: 'many' }],
+        tasks: [
+          { id: 'a', title: 'sem passos', day: '2026-10-28' },
+          { id: 'b', title: 'prazo ruim', day: '2026-10-28', due: 'ontem', steps: 'x', state: 'weird' },
+          { id: 'c', day: '2026-10-28' },
+          { id: 'd', title: 'dia ruim', day: 'amanha' },
+          null
+        ]
+      })
+    )
+    const data = createStore(dir).load()
+    expect(data.tasks.map((t) => t.id)).toEqual(['a', 'b'])
+    expect(data.tasks[0]).toMatchObject({ steps: [], state: 'pending', due: '2026-10-28T23:59:59' })
+    expect(data.tasks[1]).toMatchObject({ steps: [], state: 'pending', due: '2026-10-28T23:59:59' })
+    expect(data.goals.map((g) => g.id)).toEqual(['g'])
+  })
+  it('normalize rejects things that are not app data', () => {
+    expect(normalize(null)).toBeNull()
+    expect(normalize('x')).toBeNull()
+    expect(normalize({ version: 2, tasks: [], goals: [] })).toBeNull()
   })
   it('does not leave a .tmp file behind', () => {
     createStore(dir).save(sample('a'))

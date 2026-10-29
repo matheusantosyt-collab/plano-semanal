@@ -7,6 +7,18 @@ const api = {
   save: (data: AppData): Promise<void> => ipcRenderer.invoke('data:save', data),
   setLaunchAtLogin: (value: boolean): Promise<void> => ipcRenderer.invoke('login:set', value),
   notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body),
+  /** Main asks for a last save before quitting; the renderer answers once it is written. */
+  onFlushRequest: (cb: () => Promise<void>): (() => void) => {
+    const handler = async (): Promise<void> => {
+      try {
+        await cb()
+      } finally {
+        ipcRenderer.send('app:flushed')
+      }
+    }
+    ipcRenderer.on('app:flush', handler)
+    return () => ipcRenderer.removeListener('app:flush', handler)
+  },
   /** Fires with false when the window is hidden or minimized, true when it is shown again. */
   onWindowVisibility: (cb: (visible: boolean) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, visible: boolean): void => cb(visible)

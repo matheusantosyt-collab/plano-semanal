@@ -12,6 +12,10 @@ export interface TaskActions {
   onAddStep: (taskId: string, text: string) => void
   onRemove: (taskId: string) => void
   onSetGoal: (taskId: string, goalId: string | undefined) => void
+  onMove: (taskId: string, day: string) => void
+  /** `time` is `HH:MM`, or an empty string to go back to the end of the day. */
+  onSetDue: (taskId: string, time: string) => void
+  onToggleDoing: (taskId: string) => void
 }
 
 interface Props extends TaskActions {
@@ -19,6 +23,9 @@ interface Props extends TaskActions {
   goals: Goal[]
   now: Date
 }
+
+/** The hour shown in the time field: empty while the deadline is the default end of day. */
+const dueTime = (due: string): string => (due.endsWith('T23:59:59') ? '' : due.slice(11, 16))
 
 export function TaskCard({
   task,
@@ -28,7 +35,10 @@ export function TaskCard({
   onComplete,
   onAddStep,
   onRemove,
-  onSetGoal
+  onSetGoal,
+  onMove,
+  onSetDue,
+  onToggleDoing
 }: Props) {
   const [newStep, setNewStep] = useState('')
   const ref = useRef<HTMLElement>(null)
@@ -38,11 +48,12 @@ export function TaskCard({
   const status = deadlineStatus(task, now)
   const pct = Math.round(stepProgress(task) * 100)
   const done = task.state === 'done'
+  const doing = task.state === 'doing'
 
   return (
     <article
       ref={ref}
-      className={`card card--${status.level}${done ? ' card--done' : ''}`}
+      className={`card card--${status.level}${done ? ' card--done' : ''}${doing ? ' card--doing' : ''}`}
       data-testid={`card-${task.id}`}
       data-state={task.state}
       draggable
@@ -62,16 +73,32 @@ export function TaskCard({
           </button>
         )}
         <h3 className="card-title">{task.title}</h3>
-        <button
-          className="icon-btn"
-          aria-label={`Remover ${task.title}`}
-          onClick={() => onRemove(task.id)}
-        >
-          <Icon name="close" size={14} />
-        </button>
+        <div className="card-tools">
+          {!done && (
+            <button
+              className="icon-btn"
+              aria-label={`${doing ? 'Pausar' : 'Começar'} ${task.title}`}
+              onClick={() => onToggleDoing(task.id)}
+            >
+              <Icon name={doing ? 'pause' : 'play'} size={14} />
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            aria-label={`Remover ${task.title}`}
+            onClick={() => onRemove(task.id)}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </div>
       </header>
 
-      {!done && status.label && <p className="card-deadline">{status.label}</p>}
+      {!done && (status.label || doing) && (
+        <p className="card-deadline">
+          {status.label}
+          {doing && <span className="card-doing">em andamento</span>}
+        </p>
+      )}
 
       {task.steps.length > 0 && (
         <div
@@ -103,6 +130,23 @@ export function TaskCard({
                 </li>
               ))}
             </ul>
+          )}
+
+          {!done && (
+            <div className="card-when">
+              <input
+                type="date"
+                aria-label={`Dia de ${task.title}`}
+                value={task.day}
+                onChange={(e) => e.target.value && onMove(task.id, e.target.value)}
+              />
+              <input
+                type="time"
+                aria-label={`Hora do prazo de ${task.title}`}
+                value={dueTime(task.due)}
+                onChange={(e) => onSetDue(task.id, e.target.value)}
+              />
+            </div>
           )}
 
           {!done && goals.length > 0 && (
@@ -138,7 +182,6 @@ export function TaskCard({
           )}
         </div>
       </div>
-
     </article>
   )
 }

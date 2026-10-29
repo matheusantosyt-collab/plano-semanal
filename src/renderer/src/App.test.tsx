@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { dayKey } from '../../core/dates'
+import { addDays, dayKey, weekStart } from '../../core/dates'
 import { newTask } from '../../core/tasks'
 import { emptyData, type AppData } from '../../core/types'
 
@@ -49,5 +49,26 @@ describe('App save errors', () => {
     ;(window.api.save as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('ENOSPC'))
     await userEvent.click(screen.getByRole('button', { name: 'Concluir Teste' }))
     expect(await screen.findByText(/Não foi possível salvar/, {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+})
+
+describe('App week browsing', () => {
+  it('Today view keeps this week goals after browsing another week', async () => {
+    const data = {
+      ...boot(true),
+      goals: [{ id: 'g', title: 'Treinar', target: 3, weekStart: weekStart(new Date()) }]
+    }
+    await open(data)
+    expect(screen.getByText('Treinar (0/3)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima semana' }))
+    expect(screen.queryByText('Treinar (0/3)')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Hoje' }))
+    expect(screen.getByText('Treinar (0/3)')).toBeInTheDocument()
+  })
+
+  it('quick add defaults to the first day of the week being browsed', async () => {
+    await open(boot(true))
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima semana' }))
+    expect(screen.getByLabelText('Dia da tarefa')).toHaveValue(addDays(weekStart(new Date()), 7))
   })
 })

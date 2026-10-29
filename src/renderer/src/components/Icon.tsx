@@ -3,7 +3,10 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   'chevron-left': 'M14.5 6l-6 6 6 6',
   'chevron-right': 'M9.5 6l6 6-6 6',
-  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 4.5v5M7 14.5v5'
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 4.5v5M7 14.5v5',
+  play: 'M8.5 5.5v13l10-6.5z',
+  pause: 'M9 6v12M15 6v12',
+  undo: 'M9 14l-4-4 4-4M5 10h9a5 5 0 010 10h-3'
 } as const
 
 export type IconName = keyof typeof PATHS
