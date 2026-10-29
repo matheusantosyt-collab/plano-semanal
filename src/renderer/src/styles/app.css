@@ -300,3 +300,38 @@ body {
 .today-empty {
   color: #71717a;
 }
+
+.alert-banner {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-banner--overdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.card--today {
+  animation: pulse-today 2s ease-in-out infinite;
+}
+
+.card--overdue {
+  background: #fff1f1;
+  box-shadow: 0 0 0 1px #fca5a5;
+}
+
+@keyframes pulse-today {
+  50% {
+    box-shadow: 0 0 0 3px rgb(245 158 11 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card--today {
+    animation: none;
+  }
+}

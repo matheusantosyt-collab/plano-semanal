@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { addDays, dayKey, weekStart } from '../../core/dates'
 import { newTask, weekStats } from '../../core/tasks'
+import { AlertBanner } from './components/AlertBanner'
 import { Board } from './components/Board'
 import { GoalsBar } from './components/GoalsBar'
 import { QuickAdd } from './components/QuickAdd'
 import { StatsBar } from './components/StatsBar'
 import { TodayView } from './components/TodayView'
 import { ViewSwitch, type View } from './components/ViewSwitch'
+import { useAlerts } from './state/useAlerts'
 import { useAppData } from './state/useAppData'
 
 function App() {
   const { data, update, loaded, now } = useAppData()
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<View>('week')
+  const { summary } = useAlerts(data.tasks, now, data.settings)
 
   if (!loaded) return null
 
@@ -38,11 +41,21 @@ function App() {
             </button>
           </div>
         )}
+        <button
+          className="nav-btn"
+          aria-pressed={data.settings.sound}
+          aria-label={data.settings.sound ? 'Silenciar avisos sonoros' : 'Ativar avisos sonoros'}
+          onClick={() => update((d) => ({ ...d, settings: { ...d.settings, sound: !d.settings.sound } }))}
+        >
+          {data.settings.sound ? '🔔' : '🔕'}
+        </button>
         <QuickAdd
           day={today}
           onAdd={(title, day) => update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day)] }))}
         />
       </header>
+
+      <AlertBanner summary={summary} />
 
       <GoalsBar
         goals={goals}

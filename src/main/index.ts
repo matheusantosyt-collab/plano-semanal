@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, Notification } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -59,6 +59,9 @@ app.whenReady().then(() => {
   const store = createStore(app.getPath('userData'))
   ipcMain.handle('data:load', () => store.load())
   ipcMain.handle('data:save', (_event, data: AppData) => store.save(data))
+  ipcMain.handle('notify', (_event, title: string, body: string) => {
+    if (Notification.isSupported()) new Notification({ title, body }).show()
+  })
 
   createWindow()
 
