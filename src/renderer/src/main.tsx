@@ -1,3 +1,6 @@
+import '@fontsource-variable/fraunces'
+import '@fontsource-variable/figtree'
+import './styles/tokens.css'
 import './styles/app.css'
 
 import { StrictMode } from 'react'

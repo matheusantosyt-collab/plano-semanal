@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { goalProgress } from '../../../core/tasks'
 import type { Goal, Task } from '../../../core/types'
+import { Icon } from './Icon'
 
 export const MAX_GOALS = 5
 
@@ -43,7 +44,7 @@ export function GoalsBar({ goals, tasks, onAdd, onRemove }: Props) {
                 aria-label={`Remover meta ${g.title}`}
                 onClick={() => onRemove(g.id)}
               >
-                ×
+                <Icon name="close" size={12} />
               </button>
             </li>
           )

@@ -17,7 +17,7 @@ function isAppData(value: unknown): value is AppData {
 function read(path: string): AppData | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
-    return isAppData(parsed) ? parsed : null
+    return isAppData(parsed) ? { ...parsed, settings: { ...emptyData.settings, ...parsed.settings } } : null
   } catch {
     return null
   }

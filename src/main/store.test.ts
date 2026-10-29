@@ -54,6 +54,12 @@ describe('createStore', () => {
     writeFileSync(main(), JSON.stringify({ tasks: [], goals: [] }))
     expect(createStore(dir).load()).toEqual(emptyData)
   })
+  it('fills in default settings when the file has none or only some', () => {
+    writeFileSync(main(), JSON.stringify({ version: 1, tasks: [], goals: [], settings: { sound: false } }))
+    expect(createStore(dir).load().settings).toEqual({ ...emptyData.settings, sound: false })
+    writeFileSync(main(), JSON.stringify({ version: 1, tasks: [], goals: [] }))
+    expect(createStore(dir).load().settings).toEqual(emptyData.settings)
+  })
   it('does not leave a .tmp file behind', () => {
     createStore(dir).save(sample('a'))
     expect(existsSync(join(dir, 'plano-semanal.json.tmp'))).toBe(false)

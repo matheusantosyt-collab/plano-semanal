@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, weekStart } from '../../core/dates'
 import { newTask, weekStats } from '../../core/tasks'
+import { Celebration } from './effects/Celebration'
+import { HeaderScene } from './effects/HeaderScene'
+import { LiquidBackground } from './effects/LiquidBackground'
 import { AlertBanner } from './components/AlertBanner'
 import { Board } from './components/Board'
 import { GoalsBar } from './components/GoalsBar'
+import { Icon } from './components/Icon'
 import { QuickAdd } from './components/QuickAdd'
+import { SettingsMenu } from './components/SettingsMenu'
 import { StatsBar } from './components/StatsBar'
 import { TodayView } from './components/TodayView'
 import { ViewSwitch, type View } from './components/ViewSwitch'
@@ -16,6 +21,17 @@ function App() {
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<View>('week')
   const { summary } = useAlerts(data.tasks, now, data.settings)
+  const reduced = data.settings.reducedEffects
+
+  // A finished task (or a goal it completes) plays the celebration.
+  const doneCount = data.tasks.filter((t) => t.state === 'done').length
+  const lastDone = useRef<number | null>(null)
+  const [burst, setBurst] = useState(0)
+  useEffect(() => {
+    if (!loaded) return
+    if (lastDone.current !== null && doneCount > lastDone.current) setBurst((n) => n + 1)
+    lastDone.current = doneCount
+  }, [doneCount, loaded])
 
   if (!loaded) return null
 
@@ -24,31 +40,30 @@ function App() {
   const goals = data.goals.filter((g) => g.weekStart === start)
 
   return (
-    <main className="app">
+    <main className={`app${reduced ? ' app--reduced' : ''}`}>
+      <LiquidBackground enabled={!reduced} />
+      {!reduced && <Celebration trigger={burst} />}
       <header className="topbar">
+        <HeaderScene enabled={!reduced} />
         <h1>Plano Semanal</h1>
         <ViewSwitch view={view} onChange={setView} />
         {view === 'week' && (
           <div className="week-nav">
             <button className="nav-btn" aria-label="Semana anterior" onClick={() => setOffset(offset - 1)}>
-              ‹
+              <Icon name="chevron-left" />
             </button>
             <button className="nav-btn" onClick={() => setOffset(0)}>
               Esta semana
             </button>
             <button className="nav-btn" aria-label="Próxima semana" onClick={() => setOffset(offset + 1)}>
-              ›
+              <Icon name="chevron-right" />
             </button>
           </div>
         )}
-        <button
-          className="nav-btn"
-          aria-pressed={data.settings.sound}
-          aria-label={data.settings.sound ? 'Silenciar avisos sonoros' : 'Ativar avisos sonoros'}
-          onClick={() => update((d) => ({ ...d, settings: { ...d.settings, sound: !d.settings.sound } }))}
-        >
-          {data.settings.sound ? '🔔' : '🔕'}
-        </button>
+        <SettingsMenu
+          settings={data.settings}
+          onChange={(settings) => update((d) => ({ ...d, settings }))}
+        />
         <QuickAdd
           day={today}
           onAdd={(title, day) => update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day)] }))}
