@@ -897,3 +897,77 @@ select {
   font-family: var(--font-display);
   font-weight: 500;
 }
+
+/* ---------- Right-click "new task" form ---------- */
+
+.day-menu {
+  position: fixed;
+  z-index: 30;
+  width: 260px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow-pop);
+  animation: menu-in 0.18s var(--ease);
+}
+
+.day-menu-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.day-menu-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 13px;
+}
+
+.day-menu-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.day-menu-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.day-menu-row .day-menu-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.day-menu-add {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease);
+}
+
+.day-menu-add:hover {
+  opacity: 0.88;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-menu {
+    animation: none;
+  }
+}

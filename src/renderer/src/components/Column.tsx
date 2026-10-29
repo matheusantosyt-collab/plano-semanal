@@ -8,15 +8,23 @@ interface Props extends TaskActions {
   tasks: Task[]
   goals: Goal[]
   now: Date
+  /** Right-click on the day: where the small "new task" form should open. */
+  onOpenMenu: (dayKey: string, label: string, x: number, y: number) => void
 }
 
-export function Column({ dayKey, label, isToday, tasks, goals, now, ...actions }: Props) {
+export function Column({ dayKey, label, isToday, tasks, goals, now, onOpenMenu, ...actions }: Props) {
   const dayNumber = dayKey.slice(8)
   return (
     <section
       className={`column${isToday ? ' column--today' : ''}`}
       data-testid={`column-${dayKey}`}
       data-today={isToday ? 'true' : 'false'}
+      onContextMenu={(e) => {
+        // Text fields keep the native menu (copy, paste).
+        if ((e.target as HTMLElement).closest('input, select, textarea')) return
+        e.preventDefault()
+        onOpenMenu(dayKey, `${label} ${dayNumber}`, e.clientX, e.clientY)
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault()
