@@ -2,10 +2,10 @@ import { Dialog } from './Dialog'
 
 const SHORTCUTS: Array<[string, string]> = [
   ['Ctrl + N', 'Nova tarefa'],
-  ['Ctrl + 1 … 4', 'Semana, Hoje, Um dia, Histórico'],
+  ['Ctrl + 1 … 6', 'Semana, Mês, Agenda, Hoje, Um dia, Histórico'],
   ['Ctrl + H', 'Alternar entre Semana e Hoje'],
-  ['Ctrl + ← / →', 'Semana anterior / próxima'],
-  ['Ctrl + 0', 'Voltar para esta semana'],
+  ['Ctrl + ← / →', 'Semana ou mês anterior / próximo'],
+  ['Ctrl + 0', 'Voltar para hoje'],
   ['Ctrl + F', 'Buscar no histórico'],
   ['Ctrl + Z', 'Desfazer a última remoção'],
   ['Ctrl + Shift + A', 'Organizar tarefas atrasadas'],

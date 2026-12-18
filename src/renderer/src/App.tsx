@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, dayKey, weekStart } from '../../core/dates'
+import { addMonths, monthGrid, monthTitle } from '../../core/calendarViews'
+import { addDays, dayKey, diffDays, weekStart, weekStartOfKey } from '../../core/dates'
 import { compareEvents, eventsInRange } from '../../core/ics'
 import { overdueTasks, reviewDue } from '../../core/review'
 import { generateRoutineTasks, newRoutine } from '../../core/routines'
@@ -9,11 +10,13 @@ import { CalendarSettings } from './components/CalendarSettings'
 import { Celebration } from './effects/Celebration'
 import { HeaderScene } from './effects/HeaderScene'
 import { LiquidBackground } from './effects/LiquidBackground'
+import { AgendaView } from './components/AgendaView'
 import { AlertBanner } from './components/AlertBanner'
 import { Board } from './components/Board'
 import { GoalsBar } from './components/GoalsBar'
 import { HistoryView } from './components/HistoryView'
 import { InboxView } from './components/InboxView'
+import { MonthView } from './components/MonthView'
 import { Icon } from './components/Icon'
 import { QuickAdd } from './components/QuickAdd'
 import { ReviewDialog } from './components/ReviewDialog'
@@ -30,10 +33,29 @@ import { useAppData } from './state/useAppData'
 import { useCalendar } from './state/useCalendar'
 import { useShortcuts } from './state/useShortcuts'
 
+/** First day the current view shows (calendar events are read for that range). */
+function viewRangeFrom(view: View, today: string, weekFrom: string, monthKey: string): string {
+  if (view === 'today' || view === 'agenda') return today
+  if (view === 'month') return monthGrid(monthKey)[0][0]
+  return weekFrom
+}
+
+function viewRangeTo(view: View, today: string, weekFrom: string, monthKey: string, agendaLength: number): string {
+  if (view === 'today') return today
+  if (view === 'agenda') return addDays(today, agendaLength - 1)
+  if (view === 'month') {
+    const grid = monthGrid(monthKey)
+    return grid[grid.length - 1][6]
+  }
+  return addDays(weekFrom, 6)
+}
+
 function App() {
   const { data, update, loaded, now, saveError } = useAppData()
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<View>('week')
+  const [monthOffset, setMonthOffset] = useState(0)
+  const [agendaLength, setAgendaLength] = useState(30)
   const { summary, reminder } = useAlerts(data.tasks, now, data.settings)
 
   // The last removed task, kept for a few seconds so it can be put back.
@@ -83,16 +105,21 @@ function App() {
   const historySearch = useRef<() => void>(() => {})
   useShortcuts({
     setView,
-    onPrevWeek: () => setOffset((o) => o - 1),
-    onNextWeek: () => setOffset((o) => o + 1),
-    onThisWeek: () => setOffset(0),
+    // In the month view the arrows change the month; elsewhere, the week.
+    onPrevWeek: () => (view === 'month' ? setMonthOffset((o) => o - 1) : setOffset((o) => o - 1)),
+    onNextWeek: () => (view === 'month' ? setMonthOffset((o) => o + 1) : setOffset((o) => o + 1)),
+    onThisWeek: () => {
+      setOffset(0)
+      setMonthOffset(0)
+      if (view !== 'month') setView('week')
+    },
     onSearch: () => {
       setView('history')
       setTimeout(() => historySearch.current(), 0)
     },
     onTriage: () => setDialog('triage'),
     onHelp: () => setDialog('shortcuts'),
-    views: ['week', 'today', 'inbox', 'history']
+    views: ['week', 'month', 'agenda', 'today', 'inbox', 'history']
   })
 
   // Heavy effects stop drawing while the window is hidden in the tray.
@@ -110,8 +137,10 @@ function App() {
 
   const todayKey = dayKey(now)
   const weekFrom = addDays(weekStart(now), (view === 'today' ? 0 : offset) * 7)
-  const rangeFrom = view === 'today' ? todayKey : weekFrom
-  const rangeTo = view === 'today' ? todayKey : addDays(weekFrom, 6)
+  const monthKey = addMonths(todayKey, monthOffset)
+  // Calendar events are read for the days the current view shows.
+  const rangeFrom = viewRangeFrom(view, todayKey, weekFrom, monthKey)
+  const rangeTo = viewRangeTo(view, todayKey, weekFrom, monthKey, agendaLength)
   const events = useMemo(
     () =>
       Object.values(calendar.texts)
@@ -151,6 +180,27 @@ function App() {
               className="nav-btn"
               aria-label="Próxima semana"
               onClick={() => setOffset(offset + 1)}
+            >
+              <Icon name="chevron-right" />
+            </button>
+          </div>
+        )}
+        {view === 'month' && (
+          <div className="week-nav">
+            <button
+              className="nav-btn"
+              aria-label="Mês anterior"
+              onClick={() => setMonthOffset(monthOffset - 1)}
+            >
+              <Icon name="chevron-left" />
+            </button>
+            <button className="nav-btn month-title" onClick={() => setMonthOffset(0)}>
+              {monthTitle(monthKey)}
+            </button>
+            <button
+              className="nav-btn"
+              aria-label="Próximo mês"
+              onClick={() => setMonthOffset(monthOffset + 1)}
             >
               <Icon name="chevron-right" />
             </button>
@@ -273,6 +323,27 @@ function App() {
 
       {view === 'history' ? (
         <HistoryView tasks={data.tasks} now={now} onChange={update} focusSearch={historySearch} />
+      ) : view === 'month' ? (
+        <MonthView
+          data={data}
+          now={now}
+          monthKey={monthKey}
+          events={events}
+          onChange={update}
+          onOpenWeek={(day) => {
+            setOffset(diffDays(weekStart(now), weekStartOfKey(day)) / 7)
+            setView('week')
+          }}
+        />
+      ) : view === 'agenda' ? (
+        <AgendaView
+          tasks={data.tasks}
+          now={now}
+          days={agendaLength}
+          events={events}
+          onChange={update}
+          onMore={() => setAgendaLength((n) => n + 30)}
+        />
       ) : view === 'inbox' ? (
         <InboxView inbox={data.inbox} now={now} onChange={update} />
       ) : view === 'week' ? (
@@ -295,6 +366,7 @@ function App() {
           onRemoved={onRemoved}
         />
       )}
+      <footer className="app-footer">Desenvolvido por Matheus</footer>
       {dialog === 'triage' && (
         <TriageDialog
           tasks={data.tasks}

@@ -136,13 +136,18 @@ describe('App startup and shortcuts', () => {
     expect(screen.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeInTheDocument()
   })
 
-  it('Ctrl+3 opens "Um dia" and Ctrl+4 the history', async () => {
+  it('shows who made it at the bottom', async () => {
+    render(<App />)
+    await waitFor(() => expect(screen.getByRole('contentinfo')).toHaveTextContent('Desenvolvido por Matheus'))
+  })
+
+  it('Ctrl+5 opens "Um dia" and Ctrl+6 the history', async () => {
     render(<App />)
     await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
     fireEvent.keyDown(window, { key: 'Escape' })
-    fireEvent.keyDown(window, { key: '3', ctrlKey: true })
+    fireEvent.keyDown(window, { key: '5', ctrlKey: true })
     expect(screen.getByRole('heading', { name: 'Um dia' })).toBeInTheDocument()
-    fireEvent.keyDown(window, { key: '4', ctrlKey: true })
+    fireEvent.keyDown(window, { key: '6', ctrlKey: true })
     expect(screen.getByRole('heading', { name: 'Histórico' })).toBeInTheDocument()
   })
 })

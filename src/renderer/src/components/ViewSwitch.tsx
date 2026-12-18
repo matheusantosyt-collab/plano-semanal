@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export type View = 'week' | 'today' | 'inbox' | 'history'
+export type View = 'week' | 'month' | 'agenda' | 'today' | 'inbox' | 'history'
 
 interface Props {
   view: View
@@ -11,6 +11,8 @@ interface Props {
 
 const VIEWS: Array<{ id: View; label: string }> = [
   { id: 'week', label: 'Semana' },
+  { id: 'month', label: 'Mês' },
+  { id: 'agenda', label: 'Agenda' },
   { id: 'today', label: 'Hoje' },
   { id: 'inbox', label: 'Um dia' },
   { id: 'history', label: 'Histórico' }

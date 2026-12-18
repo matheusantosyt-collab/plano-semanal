@@ -1903,3 +1903,283 @@ kbd {
   pointer-events: none;
   transform: translateY(-50%);
 }
+
+/* ---------- Month ---------- */
+
+.month-title {
+  min-width: 150px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.month {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.month-head,
+.month-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.month-head span {
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.month-week {
+  flex: 1;
+  min-height: 92px;
+}
+
+.month-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border-radius: var(--radius-card);
+  background: var(--glass);
+  border: 1px solid transparent;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.month-cell:hover {
+  background: var(--card);
+  border-color: var(--line);
+}
+
+.month-cell.is-out {
+  opacity: 0.5;
+}
+
+.month-cell.is-today {
+  border-color: var(--accent);
+  background: var(--card);
+}
+
+.month-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-day {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.month-day:hover,
+.month-day:focus-visible {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.month-cell.is-today .month-day {
+  background: var(--accent);
+  color: #fff;
+}
+
+.month-add {
+  opacity: 0;
+}
+
+.month-cell:hover .month-add,
+.month-cell:focus-within .month-add {
+  opacity: 1;
+}
+
+.month-add:hover {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.month-items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.month-task,
+.month-event {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.month-task span,
+.month-event span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-task b,
+.month-event b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-task {
+  background: var(--card);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--ink);
+  cursor: grab;
+}
+
+.month-task--today,
+.month-task--soon {
+  box-shadow: inset 2px 0 0 var(--soon);
+}
+
+.month-task--overdue {
+  background: var(--late-wash);
+  box-shadow: inset 2px 0 0 var(--late);
+  color: var(--late);
+}
+
+.month-task.is-done {
+  box-shadow: inset 2px 0 0 var(--done);
+  color: var(--muted);
+  cursor: default;
+}
+
+.month-task.is-done span {
+  text-decoration: line-through;
+}
+
+.month-event {
+  background: var(--accent-wash);
+  color: var(--ink-soft);
+}
+
+.month-more {
+  align-self: flex-start;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.month-more:hover,
+.month-more:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---------- Agenda ---------- */
+
+.agenda {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.agenda > * {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.agenda .done-btn {
+  order: 0;
+  margin-top: 0;
+}
+
+.agenda-item--overdue {
+  box-shadow: var(--shadow-card), inset 3px 0 0 var(--late);
+}
+
+.agenda-item--today {
+  box-shadow: var(--shadow-card), inset 3px 0 0 var(--soon);
+}
+
+.agenda-event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius-card);
+  background: var(--accent-wash);
+  color: var(--ink-soft);
+}
+
+.agenda-event .history-time {
+  min-width: 52px;
+}
+
+.agenda-repeat {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.agenda-tag--today {
+  background: var(--soon-wash);
+  color: var(--soon);
+}
+
+.agenda-more {
+  justify-self: center;
+  width: auto;
+  margin-bottom: 12px;
+}
+
+/* Grid items keep to their cell: long titles end in "…" instead of spilling over. */
+.month-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* With six views the top bar can run out of room: the new-task row then moves to its own line. */
+.topbar {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.topbar .quick-add-row {
+  min-width: 420px;
+}
+
+/* ---------- Footer ---------- */
+
+.app-footer {
+  flex: none;
+  margin: -6px 0 -10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
