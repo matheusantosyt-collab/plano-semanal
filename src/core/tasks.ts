@@ -108,3 +108,8 @@ export function restoreTask(tasks: Task[], task: Task, index: number): Task[] {
   const i = Math.min(Math.max(index, 0), tasks.length)
   return [...tasks.slice(0, i), task, ...tasks.slice(i)]
 }
+
+/** Gives a "one day" item a day; it becomes a normal task. `time` is an optional `HH:MM`. */
+export function scheduleInbox(item: { id: string; title: string }, day: string, time?: string): Task {
+  return { ...newTask(item.title, day, time), id: item.id }
+}

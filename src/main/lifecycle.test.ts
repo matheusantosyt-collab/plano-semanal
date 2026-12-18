@@ -17,6 +17,11 @@ describe('applyLaunchAtLogin', () => {
     applyLaunchAtLogin(app, false)
     expect(app.setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: false, args: ['--hidden'] })
   })
+  it('opens with the window when start hidden is off', () => {
+    const app = { setLoginItemSettings: vi.fn() }
+    applyLaunchAtLogin(app, true, false)
+    expect(app.setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: true, args: [] })
+  })
 })
 
 describe('shouldStartHidden', () => {

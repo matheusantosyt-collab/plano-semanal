@@ -17,6 +17,27 @@ export interface Task {
   goalId?: string
   state: TaskState
   doneAt?: string
+  /** Set on tasks a routine created. */
+  routineId?: string
+}
+
+/** Something to do "one day": no date yet, kept out of the week. */
+export interface InboxItem {
+  id: string
+  title: string
+  createdAt: string
+}
+
+/** A task that repeats on some weekdays. */
+export interface Routine {
+  id: string
+  title: string
+  /** Optional `HH:MM` deadline; without it the deadline is the end of the day. */
+  time?: string
+  /** 0 = Monday … 6 = Sunday. */
+  weekdays: number[]
+  /** Last day (`YYYY-MM-DD`) tasks were created up to; a removed task is not created again. */
+  generatedUntil: string
 }
 
 export interface Goal {
@@ -31,6 +52,8 @@ export interface Settings {
   launchAtLogin: boolean
   sound: boolean
   reducedEffects: boolean
+  /** When the app starts with Windows, stay in the tray instead of opening the window. */
+  startHidden: boolean
 }
 
 /** An external calendar followed by its public .ics address (read-only). */
@@ -45,6 +68,10 @@ export interface AppData {
   tasks: Task[]
   goals: Goal[]
   calendars: CalendarSource[]
+  inbox: InboxItem[]
+  routines: Routine[]
+  /** Monday of the last week whose summary was seen. */
+  reviewedWeek?: string
   settings: Settings
 }
 
@@ -53,5 +80,7 @@ export const emptyData: AppData = {
   tasks: [],
   goals: [],
   calendars: [],
-  settings: { launchAtLogin: true, sound: true, reducedEffects: false }
+  inbox: [],
+  routines: [],
+  settings: { launchAtLogin: true, sound: true, reducedEffects: false, startHidden: true }
 }

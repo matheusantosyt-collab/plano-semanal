@@ -2,12 +2,13 @@ import type { App } from 'electron'
 
 const HIDDEN_FLAG = '--hidden'
 
-/** Registers (or removes) the app as a Windows login item that starts hidden in the tray. */
+/** Registers (or removes) the app as a Windows login item; `hidden` keeps it in the tray at startup. */
 export function applyLaunchAtLogin(
   app: Pick<App, 'setLoginItemSettings'>,
-  enabled: boolean
+  enabled: boolean,
+  hidden = true
 ): void {
-  app.setLoginItemSettings({ openAtLogin: enabled, args: [HIDDEN_FLAG] })
+  app.setLoginItemSettings({ openAtLogin: enabled, args: hidden ? [HIDDEN_FLAG] : [] })
 }
 
 export function shouldStartHidden(argv: string[]): boolean {

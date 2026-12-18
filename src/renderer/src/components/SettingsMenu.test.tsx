@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { SettingsMenu } from './SettingsMenu'
 import type { Settings } from '../../../core/types'
 
-const settings: Settings = { launchAtLogin: true, sound: true, reducedEffects: false }
+const settings: Settings = { launchAtLogin: true, sound: true, reducedEffects: false, startHidden: true }
 let setLaunchAtLogin: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ describe('SettingsMenu', () => {
     render(<SettingsMenu settings={settings} onChange={onChange} />)
     await userEvent.click(screen.getByRole('button', { name: 'Configurações' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Iniciar com o Windows' }))
-    expect(setLaunchAtLogin).toHaveBeenCalledWith(false)
+    expect(setLaunchAtLogin).toHaveBeenCalledWith(false, true)
     expect(onChange).toHaveBeenCalledWith({ ...settings, launchAtLogin: false })
   })
 

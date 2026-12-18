@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { addDays, dayKey } from '../../../core/dates'
 import { historyGroups, weeklyDone } from '../../../core/history'
 import { reopenTask } from '../../../core/tasks'
@@ -10,6 +10,8 @@ interface Props {
   tasks: Task[]
   now: Date
   onChange: OnChange
+  /** Filled with a function that focuses the search field (Ctrl+F). */
+  focusSearch?: MutableRefObject<() => void>
 }
 
 const WEEKS = 8
@@ -29,8 +31,12 @@ function dayLabel(key: string, today: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-export function HistoryView({ tasks, now, onChange }: Props) {
+export function HistoryView({ tasks, now, onChange, focusSearch }: Props) {
   const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusSearch) focusSearch.current = () => search.current?.focus()
+  }, [focusSearch])
   const today = dayKey(now)
   const groups = useMemo(() => historyGroups(tasks, query), [tasks, query])
   const weeks = useMemo(() => weeklyDone(tasks, now, WEEKS), [tasks, now])
@@ -45,6 +51,7 @@ export function HistoryView({ tasks, now, onChange }: Props) {
       <header className="history-head">
         <h2 className="today-title">Histórico</h2>
         <input
+          ref={search}
           className="history-search"
           type="search"
           placeholder="Buscar tarefa concluída"

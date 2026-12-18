@@ -109,6 +109,34 @@ describe('createStore', () => {
     writeFileSync(main(), JSON.stringify({ version: 1, tasks: [], goals: [] }))
     expect(createStore(dir).load().calendars).toEqual([])
   })
+  it('keeps the "one day" list, routines and the reviewed week', () => {
+    const data = normalize({
+      version: 1,
+      tasks: [{ id: 't', title: 'Academia', day: '2026-10-28', routineId: 'r', state: 'pending' }],
+      goals: [],
+      inbox: [{ id: 'i', title: 'Aprender violão', createdAt: '2026-10-01T10:00:00.000Z' }, { id: 1 }],
+      routines: [
+        { id: 'r', title: 'Academia', time: '07:00', weekdays: [4, 0, 2, 2, 9], generatedUntil: '2026-11-01' },
+        { id: 'x', title: 'Sem dias', weekdays: [], generatedUntil: '2026-11-01' },
+        { id: 'y', title: 'Hora ruim', time: '7h', weekdays: [1], generatedUntil: '2026-11-01' }
+      ],
+      reviewedWeek: '2026-10-26'
+    })!
+    expect(data.tasks[0].routineId).toBe('r')
+    expect(data.inbox).toEqual([{ id: 'i', title: 'Aprender violão', createdAt: '2026-10-01T10:00:00.000Z' }])
+    expect(data.routines).toEqual([
+      { id: 'r', title: 'Academia', time: '07:00', weekdays: [0, 2, 4], generatedUntil: '2026-11-01' },
+      { id: 'y', title: 'Hora ruim', weekdays: [1], generatedUntil: '2026-11-01' }
+    ])
+    expect(data.reviewedWeek).toBe('2026-10-26')
+  })
+
+  it('an older file without the new lists loads with empty ones and starts hidden', () => {
+    const data = normalize({ version: 1, tasks: [], goals: [] })!
+    expect(data).toMatchObject({ inbox: [], routines: [], settings: { startHidden: true } })
+    expect(data.reviewedWeek).toBeUndefined()
+  })
+
   it('does not leave a .tmp file behind', () => {
     createStore(dir).save(sample('a'))
     expect(existsSync(join(dir, 'plano-semanal.json.tmp'))).toBe(false)

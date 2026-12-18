@@ -25,6 +25,7 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
   launchAtLogin: true,
   sound: true,
   reducedEffects: false,
+  startHidden: true,
   ...over
 })
 

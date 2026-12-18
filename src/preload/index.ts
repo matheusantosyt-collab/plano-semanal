@@ -5,7 +5,18 @@ import type { AppData } from '../core/types'
 const api = {
   load: (): Promise<AppData> => ipcRenderer.invoke('data:load'),
   save: (data: AppData): Promise<void> => ipcRenderer.invoke('data:save', data),
-  setLaunchAtLogin: (value: boolean): Promise<void> => ipcRenderer.invoke('login:set', value),
+  /** `hidden`: when it starts with Windows, stay in the tray. */
+  setLaunchAtLogin: (value: boolean, hidden = true): Promise<void> =>
+    ipcRenderer.invoke('login:set', value, hidden),
+  /** Folder where the data file is. */
+  dataDir: (): Promise<string> => ipcRenderer.invoke('data:dir'),
+  /** Saves a backup file where the person chooses; the path, or null if cancelled. */
+  exportData: (data: AppData): Promise<string | null> => ipcRenderer.invoke('data:export', data),
+  /** Restores a backup after confirming; the restored data, or null if cancelled. */
+  importData: (): Promise<AppData | null> => ipcRenderer.invoke('data:import'),
+  /** Moves the data to another folder; what is in use afterwards, or null if cancelled. */
+  moveData: (data: AppData): Promise<{ dir: string; data: AppData } | null> =>
+    ipcRenderer.invoke('data:move', data),
   notify: (title: string, body: string): Promise<void> => ipcRenderer.invoke('notify', title, body),
   /** Downloads a public .ics calendar (main process, so no browser CORS limits). */
   fetchCalendar: (url: string): Promise<{ text: string; fromCache: boolean }> =>

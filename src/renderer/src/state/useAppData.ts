@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dayKey } from '../../../core/dates'
+import { generateRoutineTasks } from '../../../core/routines'
 import { rolloverTasks } from '../../../core/tasks'
 import { emptyData, type AppData } from '../../../core/types'
 import { useNow } from './useNow'
@@ -55,6 +56,14 @@ export function useAppData(): AppState {
     const current = latest.current
     const tasks = rolloverTasks(current.tasks, today, current.goals)
     if (tasks.some((t, i) => t !== current.tasks[i])) update((d) => ({ ...d, tasks }))
+    // Routines put their next week of tasks on the board.
+    const routines = generateRoutineTasks(current.routines, today)
+    if (routines.routines.some((r, i) => r !== current.routines[i])) {
+      update((d) => {
+        const fresh = generateRoutineTasks(d.routines, today)
+        return { ...d, routines: fresh.routines, tasks: [...d.tasks, ...fresh.tasks] }
+      })
+    }
   }, [loaded, today, update])
 
   // Writes the latest data. A failed save keeps the edit dirty and retries, so nothing is silently dropped.

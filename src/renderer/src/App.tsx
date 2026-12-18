@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, dayKey, weekStart } from '../../core/dates'
 import { compareEvents, eventsInRange } from '../../core/ics'
+import { overdueTasks, reviewDue } from '../../core/review'
+import { generateRoutineTasks, newRoutine } from '../../core/routines'
 import { newTask, restoreTask, weekStats } from '../../core/tasks'
 import type { Task } from '../../core/types'
 import { CalendarSettings } from './components/CalendarSettings'
@@ -11,17 +13,22 @@ import { AlertBanner } from './components/AlertBanner'
 import { Board } from './components/Board'
 import { GoalsBar } from './components/GoalsBar'
 import { HistoryView } from './components/HistoryView'
+import { InboxView } from './components/InboxView'
 import { Icon } from './components/Icon'
 import { QuickAdd } from './components/QuickAdd'
+import { ReviewDialog } from './components/ReviewDialog'
 import { SettingsMenu } from './components/SettingsMenu'
+import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { StatsBar } from './components/StatsBar'
 import { TodayView } from './components/TodayView'
+import { TriageDialog } from './components/TriageDialog'
 import { UndoToast } from './components/UndoToast'
 import { ViewSwitch, type View } from './components/ViewSwitch'
 import { setEffectsPaused } from './effects/webgl'
 import { useAlerts } from './state/useAlerts'
 import { useAppData } from './state/useAppData'
 import { useCalendar } from './state/useCalendar'
+import { useShortcuts } from './state/useShortcuts'
 
 function App() {
   const { data, update, loaded, now, saveError } = useAppData()
@@ -40,6 +47,53 @@ function App() {
   }, [removed, update])
   const reduced = data.settings.reducedEffects
   const calendar = useCalendar(data.calendars)
+
+  // One window at a time: the week's summary, the overdue tasks, or the shortcuts list.
+  const [dialog, setDialog] = useState<'triage' | 'review' | 'shortcuts' | null>(null)
+  const [reviewWeek, setReviewWeek] = useState<string | null>(null)
+  const closeDialog = useCallback(() => setDialog(null), [])
+  const [dataDir, setDataDir] = useState('')
+  const [notice, setNotice] = useState('')
+
+  // At startup (and on a new day): the week's summary first, then the overdue tasks, each once.
+  const asked = useRef<string>('')
+  const todayKeyNow = dayKey(now)
+  useEffect(() => {
+    if (!loaded || asked.current === todayKeyNow) return
+    asked.current = todayKeyNow
+    const week = reviewDue(data, now)
+    // Opening a window once the data has loaded is the point of this effect.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (week) {
+      setReviewWeek(week)
+      setDialog('review')
+    } else if (overdueTasks(data.tasks, now).length > 0) setDialog('triage')
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // Only the day matters here, not every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, todayKeyNow])
+
+  useEffect(() => {
+    if (!loaded) return
+    void Promise.resolve(window.api.dataDir?.())
+      .then((dir) => setDataDir(dir ?? ''))
+      .catch(() => {})
+  }, [loaded])
+
+  const historySearch = useRef<() => void>(() => {})
+  useShortcuts({
+    setView,
+    onPrevWeek: () => setOffset((o) => o - 1),
+    onNextWeek: () => setOffset((o) => o + 1),
+    onThisWeek: () => setOffset(0),
+    onSearch: () => {
+      setView('history')
+      setTimeout(() => historySearch.current(), 0)
+    },
+    onTriage: () => setDialog('triage'),
+    onHelp: () => setDialog('shortcuts'),
+    views: ['week', 'today', 'inbox', 'history']
+  })
 
   // Heavy effects stop drawing while the window is hidden in the tray.
   useEffect(() => window.api.onWindowVisibility?.((visible) => setEffectsPaused(!visible)), [])
@@ -80,7 +134,7 @@ function App() {
       <header className="topbar">
         <HeaderScene enabled={!reduced} />
         <h1>Plano Semanal</h1>
-        <ViewSwitch view={view} onChange={setView} />
+        <ViewSwitch view={view} onChange={setView} inboxCount={data.inbox.length} />
         {view === 'week' && (
           <div className="week-nav">
             <button
@@ -120,11 +174,57 @@ function App() {
         <SettingsMenu
           settings={data.settings}
           onChange={(settings) => update((d) => ({ ...d, settings }))}
+          routines={data.routines}
+          onRemoveRoutine={(id) =>
+            // Stopping a routine also takes away its upcoming, unfinished tasks.
+            update((d) => ({
+              ...d,
+              routines: d.routines.filter((r) => r.id !== id),
+              tasks: d.tasks.filter((t) => !(t.routineId === id && t.state !== 'done' && t.day >= today))
+            }))
+          }
+          dataDir={dataDir}
+          onBackup={() =>
+            void Promise.resolve(window.api.exportData(data))
+              .then((path) => path && setNotice(`Backup salvo em ${path}`))
+              .catch(() => setNotice('Não foi possível salvar o backup.'))
+          }
+          onRestore={() =>
+            void Promise.resolve(window.api.importData())
+              .then((restored) => {
+                if (!restored) return
+                update(() => restored)
+                setNotice('Backup restaurado.')
+              })
+              .catch(() => setNotice('Não foi possível restaurar o backup.'))
+          }
+          onMoveData={() =>
+            void Promise.resolve(window.api.moveData(data))
+              .then((moved) => {
+                if (!moved) return
+                update(() => moved.data)
+                setDataDir(moved.dir)
+                setNotice(`Seus dados agora ficam em ${moved.dir}`)
+              })
+              .catch(() => setNotice('Não foi possível usar essa pasta.'))
+          }
+          onShowReview={() => {
+            setReviewWeek(weekStart(now))
+            setDialog('review')
+          }}
+          onShowShortcuts={() => setDialog('shortcuts')}
         />
         <QuickAdd
           day={start === weekStart(now) ? today : start}
+          now={now}
           onAdd={(title, day, time) =>
             update((d) => ({ ...d, tasks: [...d.tasks, newTask(title, day, time)] }))
+          }
+          onAddRoutine={(title, weekdays, time) =>
+            update((d) => {
+              const made = generateRoutineTasks([newRoutine(title, weekdays, today, time)], today)
+              return { ...d, routines: [...d.routines, ...made.routines], tasks: [...d.tasks, ...made.tasks] }
+            })
           }
         />
       </header>
@@ -134,14 +234,22 @@ function App() {
           Não foi possível salvar seus dados. Tentando de novo…
         </div>
       )}
-      <AlertBanner summary={summary} />
+      {notice && (
+        <div className="alert-banner alert-banner--reminder" role="status">
+          {notice}
+          <button className="banner-btn" onClick={() => setNotice('')}>
+            Ok
+          </button>
+        </div>
+      )}
+      <AlertBanner summary={summary} onOrganize={() => setDialog('triage')} />
       {reminder && (
         <div className="alert-banner alert-banner--reminder" role="status">
           {reminder}
         </div>
       )}
 
-      {view !== 'history' && (
+      {(view === 'week' || view === 'today') && (
         <GoalsBar
           goals={goals}
           tasks={data.tasks}
@@ -161,10 +269,12 @@ function App() {
         />
       )}
 
-      {view !== 'history' && <StatsBar stats={weekStats(data.tasks, start, now)} />}
+      {(view === 'week' || view === 'today') && <StatsBar stats={weekStats(data.tasks, start, now)} />}
 
       {view === 'history' ? (
-        <HistoryView tasks={data.tasks} now={now} onChange={update} />
+        <HistoryView tasks={data.tasks} now={now} onChange={update} focusSearch={historySearch} />
+      ) : view === 'inbox' ? (
+        <InboxView inbox={data.inbox} now={now} onChange={update} />
       ) : view === 'week' ? (
         <Board
           data={data}
@@ -185,6 +295,27 @@ function App() {
           onRemoved={onRemoved}
         />
       )}
+      {dialog === 'triage' && (
+        <TriageDialog
+          tasks={data.tasks}
+          now={now}
+          onChange={update}
+          onRemoved={onRemoved}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog === 'review' && reviewWeek && (
+        <ReviewDialog
+          data={data}
+          week={reviewWeek}
+          now={now}
+          onChange={update}
+          onClose={() => {
+            setDialog(overdueTasks(data.tasks, now).length > 0 && reviewWeek !== weekStart(now) ? 'triage' : null)
+          }}
+        />
+      )}
+      {dialog === 'shortcuts' && <ShortcutsDialog onClose={closeDialog} />}
       {removed && (
         <UndoToast
           key={removed.task.id}

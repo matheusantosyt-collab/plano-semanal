@@ -7,6 +7,8 @@ import {
   type AppData,
   type CalendarSource,
   type Goal,
+  type InboxItem,
+  type Routine,
   type Settings,
   type Step,
   type Task,
@@ -50,7 +52,28 @@ function normalizeTask(raw: unknown): Task | null {
   }
   if (typeof raw.goalId === 'string') task.goalId = raw.goalId
   if (typeof raw.doneAt === 'string') task.doneAt = raw.doneAt
+  if (typeof raw.routineId === 'string') task.routineId = raw.routineId
   return task
+}
+
+function normalizeInbox(raw: unknown): InboxItem | null {
+  if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.title !== 'string') return null
+  const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString()
+  return { id: raw.id, title: raw.title, createdAt }
+}
+
+const TIME = /^\d{2}:\d{2}$/
+
+function normalizeRoutine(raw: unknown): Routine | null {
+  if (!isObject(raw) || typeof raw.id !== 'string' || typeof raw.title !== 'string') return null
+  if (typeof raw.generatedUntil !== 'string' || !DAY.test(raw.generatedUntil)) return null
+  const weekdays = Array.isArray(raw.weekdays)
+    ? [...new Set(raw.weekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
+    : []
+  if (weekdays.length === 0) return null
+  const routine: Routine = { id: raw.id, title: raw.title, weekdays, generatedUntil: raw.generatedUntil }
+  if (typeof raw.time === 'string' && TIME.test(raw.time)) routine.time = raw.time
+  return routine
 }
 
 function normalizeGoal(raw: unknown): Goal | null {
@@ -73,7 +96,8 @@ function normalizeSettings(raw: unknown): Settings {
   return {
     launchAtLogin: pick('launchAtLogin'),
     sound: pick('sound'),
-    reducedEffects: pick('reducedEffects')
+    reducedEffects: pick('reducedEffects'),
+    startHidden: pick('startHidden')
   }
 }
 
@@ -88,6 +112,15 @@ export function normalize(value: unknown): AppData | null {
     calendars: Array.isArray(value.calendars)
       ? value.calendars.map(normalizeCalendar).filter((c): c is CalendarSource => c !== null)
       : [],
+    inbox: Array.isArray(value.inbox)
+      ? value.inbox.map(normalizeInbox).filter((i): i is InboxItem => i !== null)
+      : [],
+    routines: Array.isArray(value.routines)
+      ? value.routines.map(normalizeRoutine).filter((r): r is Routine => r !== null)
+      : [],
+    ...(typeof value.reviewedWeek === 'string' && DAY.test(value.reviewedWeek)
+      ? { reviewedWeek: value.reviewedWeek }
+      : {}),
     settings: normalizeSettings(value.settings)
   }
 }
