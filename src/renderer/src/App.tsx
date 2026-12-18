@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, dayKey, weekStart } from '../../core/dates'
 import { compareEvents, eventsInRange } from '../../core/ics'
-import { newTask, weekStats } from '../../core/tasks'
+import { newTask, restoreTask, weekStats } from '../../core/tasks'
+import type { Task } from '../../core/types'
 import { CalendarSettings } from './components/CalendarSettings'
 import { Celebration } from './effects/Celebration'
 import { HeaderScene } from './effects/HeaderScene'
@@ -9,11 +10,13 @@ import { LiquidBackground } from './effects/LiquidBackground'
 import { AlertBanner } from './components/AlertBanner'
 import { Board } from './components/Board'
 import { GoalsBar } from './components/GoalsBar'
+import { HistoryView } from './components/HistoryView'
 import { Icon } from './components/Icon'
 import { QuickAdd } from './components/QuickAdd'
 import { SettingsMenu } from './components/SettingsMenu'
 import { StatsBar } from './components/StatsBar'
 import { TodayView } from './components/TodayView'
+import { UndoToast } from './components/UndoToast'
 import { ViewSwitch, type View } from './components/ViewSwitch'
 import { setEffectsPaused } from './effects/webgl'
 import { useAlerts } from './state/useAlerts'
@@ -24,7 +27,17 @@ function App() {
   const { data, update, loaded, now, saveError } = useAppData()
   const [offset, setOffset] = useState(0)
   const [view, setView] = useState<View>('week')
-  const { summary } = useAlerts(data.tasks, now, data.settings)
+  const { summary, reminder } = useAlerts(data.tasks, now, data.settings)
+
+  // The last removed task, kept for a few seconds so it can be put back.
+  const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null)
+  const onRemoved = useCallback((task: Task, index: number) => setRemoved({ task, index }), [])
+  const dismissUndo = useCallback(() => setRemoved(null), [])
+  const undoRemove = useCallback(() => {
+    if (!removed) return
+    update((d) => ({ ...d, tasks: restoreTask(d.tasks, removed.task, removed.index) }))
+    setRemoved(null)
+  }, [removed, update])
   const reduced = data.settings.reducedEffects
   const calendar = useCalendar(data.calendars)
 
@@ -70,13 +83,21 @@ function App() {
         <ViewSwitch view={view} onChange={setView} />
         {view === 'week' && (
           <div className="week-nav">
-            <button className="nav-btn" aria-label="Semana anterior" onClick={() => setOffset(offset - 1)}>
+            <button
+              className="nav-btn"
+              aria-label="Semana anterior"
+              onClick={() => setOffset(offset - 1)}
+            >
               <Icon name="chevron-left" />
             </button>
             <button className="nav-btn" onClick={() => setOffset(0)}>
               Esta semana
             </button>
-            <button className="nav-btn" aria-label="Próxima semana" onClick={() => setOffset(offset + 1)}>
+            <button
+              className="nav-btn"
+              aria-label="Próxima semana"
+              onClick={() => setOffset(offset + 1)}
+            >
               <Icon name="chevron-right" />
             </button>
           </div>
@@ -91,7 +112,9 @@ function App() {
               calendars: [...d.calendars, { id: crypto.randomUUID(), name, url }]
             }))
           }
-          onRemove={(id) => update((d) => ({ ...d, calendars: d.calendars.filter((c) => c.id !== id) }))}
+          onRemove={(id) =>
+            update((d) => ({ ...d, calendars: d.calendars.filter((c) => c.id !== id) }))
+          }
           onRefresh={calendar.refresh}
         />
         <SettingsMenu
@@ -112,31 +135,63 @@ function App() {
         </div>
       )}
       <AlertBanner summary={summary} />
+      {reminder && (
+        <div className="alert-banner alert-banner--reminder" role="status">
+          {reminder}
+        </div>
+      )}
 
-      <GoalsBar
-        goals={goals}
-        tasks={data.tasks}
-        onAdd={(title, target) =>
-          update((d) => ({
-            ...d,
-            goals: [...d.goals, { id: crypto.randomUUID(), title, target, weekStart: start }]
-          }))
-        }
-        onRemove={(id) =>
-          update((d) => ({
-            ...d,
-            goals: d.goals.filter((g) => g.id !== id),
-            tasks: d.tasks.map((t) => (t.goalId === id ? { ...t, goalId: undefined } : t))
-          }))
-        }
-      />
+      {view !== 'history' && (
+        <GoalsBar
+          goals={goals}
+          tasks={data.tasks}
+          onAdd={(title, target) =>
+            update((d) => ({
+              ...d,
+              goals: [...d.goals, { id: crypto.randomUUID(), title, target, weekStart: start }]
+            }))
+          }
+          onRemove={(id) =>
+            update((d) => ({
+              ...d,
+              goals: d.goals.filter((g) => g.id !== id),
+              tasks: d.tasks.map((t) => (t.goalId === id ? { ...t, goalId: undefined } : t))
+            }))
+          }
+        />
+      )}
 
-      <StatsBar stats={weekStats(data.tasks, start, now)} />
+      {view !== 'history' && <StatsBar stats={weekStats(data.tasks, start, now)} />}
 
-      {view === 'week' ? (
-        <Board data={data} now={now} weekStartKey={start} goals={goals} events={events} onChange={update} />
+      {view === 'history' ? (
+        <HistoryView tasks={data.tasks} now={now} onChange={update} />
+      ) : view === 'week' ? (
+        <Board
+          data={data}
+          now={now}
+          weekStartKey={start}
+          goals={goals}
+          events={events}
+          onChange={update}
+          onRemoved={onRemoved}
+        />
       ) : (
-        <TodayView data={data} now={now} goals={goals} events={events} onChange={update} />
+        <TodayView
+          data={data}
+          now={now}
+          goals={goals}
+          events={events}
+          onChange={update}
+          onRemoved={onRemoved}
+        />
+      )}
+      {removed && (
+        <UndoToast
+          key={removed.task.id}
+          title={removed.task.title}
+          onUndo={undoRemove}
+          onDismiss={dismissUndo}
+        />
       )}
     </main>
   )

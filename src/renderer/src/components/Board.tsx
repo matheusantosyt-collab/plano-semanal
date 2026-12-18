@@ -6,7 +6,7 @@ import type { AppData, Goal } from '../../../core/types'
 import { Column } from './Column'
 import { DayMenu } from './DayMenu'
 import { DoneStrip } from './DoneStrip'
-import { taskActions, type OnChange } from './taskActions'
+import { taskActions, type OnChange, type OnRemoved } from './taskActions'
 
 const NAMES = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
@@ -18,6 +18,7 @@ interface Props {
   /** Calendar entries for the visible week (read-only). */
   events?: CalEvent[]
   onChange: OnChange
+  onRemoved?: OnRemoved
 }
 
 interface MenuState {
@@ -27,9 +28,9 @@ interface MenuState {
   y: number
 }
 
-export function Board({ data, now, weekStartKey, goals = [], events = [], onChange }: Props) {
+export function Board({ data, now, weekStartKey, goals = [], events = [], onChange, onRemoved }: Props) {
   const today = dayKey(now)
-  const { onReopen, ...actions } = taskActions(onChange, now)
+  const { onReopen, ...actions } = taskActions(onChange, now, onRemoved, data.tasks)
   const days = weekDays(weekStartKey)
   const inWeek = data.tasks.filter((t) => days.includes(t.day))
   const [menu, setMenu] = useState<MenuState | null>(null)

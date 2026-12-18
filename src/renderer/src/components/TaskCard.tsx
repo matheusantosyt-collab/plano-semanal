@@ -5,6 +5,7 @@ import type { Goal, Task } from '../../../core/types'
 import { useReveal } from '../effects/useReveal'
 import { useSpotlight } from '../effects/useSpotlight'
 import { Icon } from './Icon'
+import { InlineEdit } from './InlineEdit'
 
 export interface TaskActions {
   onToggleStep: (taskId: string, stepId: string) => void
@@ -16,6 +17,10 @@ export interface TaskActions {
   /** `time` is `HH:MM`, or an empty string to go back to the end of the day. */
   onSetDue: (taskId: string, time: string) => void
   onToggleDoing: (taskId: string) => void
+  /** A blank title is ignored. */
+  onRename: (taskId: string, title: string) => void
+  onRenameStep: (taskId: string, stepId: string, text: string) => void
+  onRemoveStep: (taskId: string, stepId: string) => void
 }
 
 interface Props extends TaskActions {
@@ -38,9 +43,14 @@ export function TaskCard({
   onSetGoal,
   onMove,
   onSetDue,
-  onToggleDoing
+  onToggleDoing,
+  onRename,
+  onRenameStep,
+  onRemoveStep
 }: Props) {
   const [newStep, setNewStep] = useState('')
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [editingStep, setEditingStep] = useState<string | null>(null)
   const ref = useRef<HTMLElement>(null)
   useReveal(ref)
   useSpotlight(ref)
@@ -56,7 +66,8 @@ export function TaskCard({
       className={`card card--${status.level}${done ? ' card--done' : ''}${doing ? ' card--doing' : ''}`}
       data-testid={`card-${task.id}`}
       data-state={task.state}
-      draggable
+      // Text being edited must be selectable with the mouse, so the card stops dragging meanwhile.
+      draggable={!editingTitle && editingStep === null}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', task.id)
         e.dataTransfer.effectAllowed = 'move'
@@ -72,8 +83,36 @@ export function TaskCard({
             <Icon name="check" size={14} />
           </button>
         )}
-        <h3 className="card-title">{task.title}</h3>
+        {editingTitle ? (
+          <InlineEdit
+            className="card-title-edit"
+            label={`Nome de ${task.title}`}
+            value={task.title}
+            onCommit={(title) => {
+              onRename(task.id, title)
+              setEditingTitle(false)
+            }}
+            onCancel={() => setEditingTitle(false)}
+          />
+        ) : (
+          <h3
+            className="card-title"
+            title={done ? undefined : 'Clique duas vezes para renomear'}
+            onDoubleClick={() => !done && setEditingTitle(true)}
+          >
+            {task.title}
+          </h3>
+        )}
         <div className="card-tools">
+          {!done && !editingTitle && (
+            <button
+              className="icon-btn icon-btn--edit"
+              aria-label={`Renomear ${task.title}`}
+              onClick={() => setEditingTitle(true)}
+            >
+              <Icon name="pencil" size={14} />
+            </button>
+          )}
           {!done && (
             <button
               className="icon-btn"
@@ -119,14 +158,47 @@ export function TaskCard({
             <ul className="steps">
               {task.steps.map((s) => (
                 <li key={s.id}>
-                  <label className={s.done ? 'step-done' : undefined}>
-                    <input
-                      type="checkbox"
-                      checked={s.done}
-                      onChange={() => onToggleStep(task.id, s.id)}
+                  {editingStep === s.id ? (
+                    <InlineEdit
+                      className="step-edit"
+                      label={`Texto do passo ${s.text}`}
+                      value={s.text}
+                      onCommit={(text) => {
+                        onRenameStep(task.id, s.id, text)
+                        setEditingStep(null)
+                      }}
+                      onCancel={() => setEditingStep(null)}
                     />
-                    {s.text}
-                  </label>
+                  ) : (
+                    <>
+                      <label className={s.done ? 'step-done' : undefined}>
+                        <input
+                          type="checkbox"
+                          checked={s.done}
+                          onChange={() => onToggleStep(task.id, s.id)}
+                        />
+                        {s.text}
+                      </label>
+                      {!done && (
+                        <span className="step-tools">
+                          <button
+                            className="icon-btn icon-btn--edit"
+                            aria-label={`Editar passo ${s.text}`}
+                            onClick={() => setEditingStep(s.id)}
+                          >
+                            <Icon name="pencil" size={12} />
+                          </button>
+                          <button
+                            className="icon-btn"
+                            aria-label={`Remover passo ${s.text}`}
+                            onClick={() => onRemoveStep(task.id, s.id)}
+                          >
+                            <Icon name="close" size={12} />
+                          </button>
+                        </span>
+                      )}
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -84,3 +84,27 @@ export function weekStats(
   }
   return stats
 }
+
+/** A blank title keeps the old one: a task always has a name. */
+export function renameTask(task: Task, title: string): Task {
+  const t = title.trim()
+  return t ? { ...task, title: t } : task
+}
+
+/** A blank text keeps the old one; removing a step is `removeStep`. */
+export function renameStep(task: Task, stepId: string, text: string): Task {
+  const t = text.trim()
+  if (!t) return task
+  return { ...task, steps: task.steps.map((s) => (s.id === stepId ? { ...s, text: t } : s)) }
+}
+
+export function removeStep(task: Task, stepId: string): Task {
+  return { ...task, steps: task.steps.filter((s) => s.id !== stepId) }
+}
+
+/** Puts a removed task back at its old position (undo). A task already in the list is left alone. */
+export function restoreTask(tasks: Task[], task: Task, index: number): Task[] {
+  if (tasks.some((t) => t.id === task.id)) return tasks
+  const i = Math.min(Math.max(index, 0), tasks.length)
+  return [...tasks.slice(0, i), task, ...tasks.slice(i)]
+}

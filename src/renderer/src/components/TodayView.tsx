@@ -3,7 +3,7 @@ import type { CalEvent } from '../../../core/ics'
 import type { AppData, Goal } from '../../../core/types'
 import { EventChip } from './EventChip'
 import { TaskCard } from './TaskCard'
-import { taskActions, type OnChange } from './taskActions'
+import { taskActions, type OnChange, type OnRemoved } from './taskActions'
 
 interface Props {
   data: AppData
@@ -11,11 +11,12 @@ interface Props {
   goals?: Goal[]
   events?: CalEvent[]
   onChange: OnChange
+  onRemoved?: OnRemoved
 }
 
-export function TodayView({ data, now, goals = [], events = [], onChange }: Props) {
+export function TodayView({ data, now, goals = [], events = [], onChange, onRemoved }: Props) {
   const today = dayKey(now)
-  const { onReopen: _onReopen, ...actions } = taskActions(onChange, now)
+  const { onReopen: _onReopen, ...actions } = taskActions(onChange, now, onRemoved, data.tasks)
   const todayEvents = events.filter((e) => e.day === today)
   const tasks = data.tasks.filter((t) => t.day === today).sort((a, b) => a.due.localeCompare(b.due))
 

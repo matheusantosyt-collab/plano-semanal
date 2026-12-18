@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-export type View = 'week' | 'today'
+export type View = 'week' | 'today' | 'history'
 
 interface Props {
   view: View
@@ -26,6 +26,13 @@ export function ViewSwitch({ view, onChange }: Props) {
       </button>
       <button className="nav-btn" aria-pressed={view === 'today'} onClick={() => onChange('today')}>
         Hoje
+      </button>
+      <button
+        className="nav-btn"
+        aria-pressed={view === 'history'}
+        onClick={() => onChange('history')}
+      >
+        Histórico
       </button>
     </div>
   )

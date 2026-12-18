@@ -8,7 +8,8 @@ const PATHS = {
     'M4.5 6.5A1.5 1.5 0 016 5h12a1.5 1.5 0 011.5 1.5v11A1.5 1.5 0 0118 19H6a1.5 1.5 0 01-1.5-1.5v-11zM4.5 10h15M8.5 3.5v3M15.5 3.5v3',
   play: 'M8.5 5.5v13l10-6.5z',
   pause: 'M9 6v12M15 6v12',
-  undo: 'M9 14l-4-4 4-4M5 10h9a5 5 0 010 10h-3'
+  undo: 'M9 14l-4-4 4-4M5 10h9a5 5 0 010 10h-3',
+  pencil: 'M5 19h3.5L18.5 9 15 5.5 5 15.5V19zM12.5 8l3.5 3.5'
 } as const
 
 export type IconName = keyof typeof PATHS

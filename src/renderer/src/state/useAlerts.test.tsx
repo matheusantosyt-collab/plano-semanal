@@ -92,6 +92,39 @@ describe('useAlerts', () => {
   })
 })
 
+describe('useAlerts reminders before a deadline', () => {
+  const at14 = task('2026-10-28T14:00:00', { id: 'r', title: 'Ligar pro banco' })
+
+  it('notifies once, 30 minutes before a task with an hour', () => {
+    const { result, rerender } = renderHook(({ now }) => useAlerts([at14], now, settings()), {
+      initialProps: { now: at(13, 20) }
+    })
+    expect(notify).not.toHaveBeenCalled()
+    expect(result.current.reminder).toBe('')
+    rerender({ now: at(13, 30) })
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify.mock.calls[0][1]).toBe('Ligar pro banco vence em 30 min')
+    expect(play).toHaveBeenCalledTimes(1)
+    rerender({ now: at(13, 45) })
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(result.current.reminder).toBe('Ligar pro banco vence em 15 min')
+  })
+
+  it('a new hour reminds again', () => {
+    const { rerender } = renderHook(({ tasks }) => useAlerts(tasks, at(13, 40), settings()), {
+      initialProps: { tasks: [at14] }
+    })
+    rerender({ tasks: [{ ...at14, due: '2026-10-28T14:05:00' }] })
+    expect(notify).toHaveBeenCalledTimes(2)
+  })
+
+  it('sound off: reminds without sound', () => {
+    renderHook(() => useAlerts([at14], at(13, 40), settings({ sound: false })))
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(play).not.toHaveBeenCalled()
+  })
+})
+
 describe('AlertBanner', () => {
   it('shows the summary text', () => {
     render(<AlertBanner summary={{ overdue: 2, today: 0, text: '2 tarefas atrasadas' }} />)
