@@ -32,6 +32,7 @@ import { useAlerts } from './state/useAlerts'
 import { useAppData } from './state/useAppData'
 import { useCalendar } from './state/useCalendar'
 import { useShortcuts } from './state/useShortcuts'
+import { runningInBrowser } from './webApi'
 
 /** First day the current view shows (calendar events are read for that range). */
 function viewRangeFrom(view: View, today: string, weekFrom: string, monthKey: string): string {
@@ -248,7 +249,7 @@ function App() {
               })
               .catch(() => setNotice('Não foi possível restaurar o backup.'))
           }
-          onMoveData={() =>
+          onMoveData={runningInBrowser() ? undefined : () =>
             void Promise.resolve(window.api.moveData(data))
               .then((moved) => {
                 if (!moved) return

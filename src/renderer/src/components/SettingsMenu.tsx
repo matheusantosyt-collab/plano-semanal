@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { weekdaysLabel } from '../../../core/routines'
 import type { Routine, Settings } from '../../../core/types'
 import { Icon } from './Icon'
+import { runningInBrowser } from '../webApi'
 
 interface Props {
   settings: Settings
@@ -25,6 +26,8 @@ const ROWS: Array<{ key: Key; label: string }> = [
   { key: 'launchAtLogin', label: 'Iniciar com o Windows' },
   { key: 'startHidden', label: 'Ao iniciar com o Windows, ficar só na bandeja' }
 ]
+// In the browser there is no Windows start-up to control.
+const DESKTOP_ONLY: Key[] = ['launchAtLogin', 'startHidden']
 
 export function SettingsMenu({
   settings,
@@ -74,7 +77,7 @@ export function SettingsMenu({
       {open && (
         <div className="settings-panel">
           {ROWS.map(({ key, label }) =>
-            key === 'startHidden' && !settings.launchAtLogin ? null : (
+            (key === 'startHidden' && !settings.launchAtLogin) || (runningInBrowser() && DESKTOP_ONLY.includes(key)) ? null : (
               <button
                 key={key}
                 role="switch"
@@ -130,9 +133,11 @@ export function SettingsMenu({
                 <button className="chip-btn" onClick={run(onRestore)}>
                   Restaurar backup
                 </button>
-                <button className="chip-btn" onClick={run(onMoveData)}>
-                  Mudar pasta
-                </button>
+                {onMoveData && (
+                  <button className="chip-btn" onClick={run(onMoveData)}>
+                    Mudar pasta
+                  </button>
+                )}
               </div>
             </section>
           )}

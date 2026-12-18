@@ -1,3 +1,4 @@
+import { installWebApi } from './webApi'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/figtree'
 import './styles/tokens.css'
@@ -9,6 +10,7 @@ import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { blockStrayDrops } from './state/blockStrayDrops'
 
+installWebApi()
 blockStrayDrops()
 
 createRoot(document.getElementById('root')!).render(

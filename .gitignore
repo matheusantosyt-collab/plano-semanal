@@ -6,3 +6,4 @@ out
 *.log*
 .envrc.sh
 .superpowers/
+web-dist

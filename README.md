@@ -1,34 +1,28 @@
-# scaffold
+# Plano Semanal
 
-An Electron application with React and TypeScript
+Planejador semanal de tarefas, com prazos, avisos, rotinas, metas e histórico.
+Desenvolvido por Matheus.
 
-## Recommended IDE Setup
+## Usar no navegador
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+Abra a versão web (GitHub Pages) deste repositório. As tarefas ficam salvas
+no navegador de cada pessoa; use **Configurações → Fazer backup** para guardar
+uma cópia.
 
-## Project Setup
+Na versão web não há: ícone perto do relógio, abrir com o Windows, agendas
+externas (iCal) e avisos com a aba fechada.
 
-### Install
+## App para Windows
 
 ```bash
-$ npm install
+npm install
+npm run build:unpack   # gera dist/win-unpacked/plano-semanal.exe
 ```
 
-### Development
+## Desenvolvimento
 
 ```bash
-$ npm run dev
-```
-
-### Build
-
-```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+npm run dev        # app Electron
+npm run build:web  # versão web em web-dist/
+npm test
 ```
